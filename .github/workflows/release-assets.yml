@@ -3,22 +3,25 @@ name: Release assets
 # The release packages live in the repository (release/*.zip). This workflow
 # attaches them to a GitHub release so they can be downloaded directly.
 #
-# It runs when a release is published, when a v* tag is pushed, and can also
-# be started manually for an existing tag:
+# It runs when a release is published, when a v* tag is pushed, when this
+# workflow file changes on main, and can also be started manually:
 #   gh workflow run release-assets.yml -f tag=v2.0.0
 
 on:
   release:
     types: [published]
   push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-assets.yml'
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       tag:
         description: 'Release tag to attach the packages to'
-        required: true
-        default: 'v2.0.0'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -34,9 +37,21 @@ jobs:
       - name: Attach the release packages
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+
+          tag="${RELEASE_TAG:-}"
+          if [ -z "$tag" ] && [ "${REF_TYPE}" = "tag" ]; then
+            tag="${REF_NAME}"
+          fi
+          if [ -z "$tag" ]; then
+            tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          fi
+          echo "Attaching the packages to ${tag}"
+
           for file in \
             release/iren-belt-storefront.zip \
             release/iren-belt-wordpress-install.zip \
@@ -45,8 +60,8 @@ jobs:
             release/iren-belt-wholesale.zip
           do
             if [ -f "$file" ]; then
-              gh release upload "$TAG" "$file" --clobber --repo "$GITHUB_REPOSITORY"
-              echo "attached $file to $TAG"
+              gh release upload "$tag" "$file" --clobber --repo "$GITHUB_REPOSITORY"
+              echo "attached $file to $tag"
             else
               echo "skipped $file (not in this checkout)"
             fi
