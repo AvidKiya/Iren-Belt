@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="ست کمربند و جاکلیدی مشکی">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7f3ec"/><stop offset="1" stop-color="#eae2d4"/>
+    </linearGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" result="n"/>
+    <feColorMatrix in="n" type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+    <feComposite operator="in" in2="SourceGraphic"/></filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <g transform="translate(-145 -100) scale(1.38)">
+    <ellipse cx="400" cy="640" rx="250" ry="34" fill="#000" opacity="0.08"/>
+    
+  <g>
+    <rect x="170" y="230" width="460" height="330" rx="20" fill="#232323"/>
+    <rect x="170" y="230" width="460" height="330" rx="20" fill="none" stroke="#6d6a63"
+          stroke-width="2" stroke-dasharray="12 10" opacity="0.55"/>
+    <rect x="170" y="230" width="460" height="70" rx="20" fill="#3d3d3d" opacity="0.5"/>
+    <rect x="352" y="230" width="96" height="330" fill="#d8b25f" opacity="0.85"/>
+    <rect x="352" y="230" width="96" height="330" fill="#000" filter="url(#grain)" opacity="0.35"/>
+    <path d="M400 230 q-70 -70 -110 -10 q-26 40 12 70 q22 18 44 -6 q24 -26 54 -54 z" fill="#d8b25f"/>
+    <path d="M400 230 q70 -70 110 -10 q26 40 -12 70 q-22 18 -44 -6 q-24 -26 -54 -54 z" fill="#e0b96e"/>
+    <g transform="translate(0 8)">
+      <rect x="230" y="360" width="150" height="120" rx="12" fill="#131313"/>
+      <rect x="230" y="360" width="150" height="120" rx="12" fill="none" stroke="#6d6a63"
+            stroke-width="2" stroke-dasharray="8 8" opacity="0.7"/>
+    </g>
+    <g transform="translate(0 -6)">
+      <rect x="430" y="380" width="150" height="46" rx="10" fill="#232323"/>
+      <rect x="470" y="426" width="70" height="34" rx="6" fill="url(#metal)"/>
+    </g>
+  </g>
+  <defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f0d494"/><stop offset="0.5" stop-color="#d8b25f"/><stop offset="1" stop-color="#a8842f"/>
+  </linearGradient></defs>
+  <rect x="170" y="230" width="460" height="330" fill="#000" filter="url(#grain)" opacity="0.4"/>
+  </g>
+</svg>

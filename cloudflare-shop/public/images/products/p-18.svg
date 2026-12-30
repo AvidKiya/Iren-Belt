@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="کیف پول جیبی عسلی">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f6f8"/><stop offset="1" stop-color="#e6ebef"/>
+    </linearGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" result="n"/>
+    <feColorMatrix in="n" type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+    <feComposite operator="in" in2="SourceGraphic"/></filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <g transform="translate(-165 -165) scale(1.42)">
+    <ellipse cx="400" cy="640" rx="250" ry="34" fill="#000" opacity="0.08"/>
+    
+  <g transform="rotate(-6 400 400)">
+    <rect x="180" y="300" width="440" height="230" rx="16" fill="#a5663a"/>
+    <rect x="180" y="300" width="440" height="34" rx="16" fill="#c28453" opacity="0.55"/>
+    <rect x="198" y="318" width="404" height="196" rx="10" fill="none" stroke="#f0d6b8"
+          stroke-width="2" stroke-dasharray="10 9" opacity="0.7"/>
+    <rect x="212" y="270" width="270" height="210" rx="14" fill="#76462a"/>
+    <rect x="226" y="288" width="242" height="174" rx="10" fill="#c28453" opacity="0.25"/>
+    <g opacity="0.75">
+      <rect x="250" y="300" width="150" height="52" rx="6" fill="#f6f3ec" opacity="0.9"/>
+      <rect x="250" y="366" width="150" height="52" rx="6" fill="#f6f3ec" opacity="0.75"/>
+      <rect x="250" y="432" width="110" height="20" rx="5" fill="#c9a15a" opacity="0.85"/>
+    </g>
+    <circle cx="600" cy="415" r="15" fill="#c28453"/>
+  </g>
+  <rect x="180" y="270" width="440" height="260" fill="#000" filter="url(#grain)" opacity="0.4"/>
+  </g>
+</svg>

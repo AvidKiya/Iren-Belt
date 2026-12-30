@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="کمربند زنانه کرم باریک">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f5f5f4"/><stop offset="1" stop-color="#e7e6e3"/>
+    </linearGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" result="n"/>
+    <feColorMatrix in="n" type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+    <feComposite operator="in" in2="SourceGraphic"/></filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <g transform="translate(-120 -95) scale(1.22)">
+    <ellipse cx="400" cy="640" rx="250" ry="34" fill="#000" opacity="0.08"/>
+    <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0d494"/><stop offset="0.5" stop-color="#d8b25f"/><stop offset="1" stop-color="#a8842f"/>
+    </linearGradient>
+  </defs>
+  
+    <path d="M130 302 L600 288 L600 512 L130 498
+             Q96 478 96 400 Q96 322 130 302 Z"
+          fill="#d9cdb6"/>
+    <path d="M130 302 L600 288 L600 314 L136 326
+             Q104 340 102 400
+             L108 400 Q112 340 142 328
+             L600 316 L600 288 Z" fill="#e8dfcb" opacity="0.45"/>
+    <path d="M600 482 L136 496 Q104 508 102 400
+             L110 400 Q114 494 148 484
+             L600 512 Z" fill="#b3a68d" opacity="0.55"/>
+    <path d="M142 318 L586 304 L586 496 L142 482
+             Q118 400 142 318 Z"
+          fill="none" stroke="#8a7c63" stroke-width="2.5" stroke-dasharray="11 10" opacity="0.75"/>
+    <ellipse cx="176" cy="400" rx="10" ry="9" fill="#b3a68d"/>
+    <ellipse cx="176" cy="398" rx="8" ry="6" fill="#000" opacity="0.35"/>
+    <ellipse cx="222" cy="400" rx="10" ry="9" fill="#b3a68d"/>
+    <ellipse cx="222" cy="398" rx="8" ry="6" fill="#000" opacity="0.35"/>
+    <ellipse cx="268" cy="400" rx="10" ry="9" fill="#b3a68d"/>
+    <ellipse cx="268" cy="398" rx="8" ry="6" fill="#000" opacity="0.35"/>
+    <ellipse cx="314" cy="400" rx="10" ry="9" fill="#b3a68d"/>
+    <ellipse cx="314" cy="398" rx="8" ry="6" fill="#000" opacity="0.35"/>
+    <ellipse cx="360" cy="400" rx="10" ry="9" fill="#b3a68d"/>
+    <ellipse cx="360" cy="398" rx="8" ry="6" fill="#000" opacity="0.35"/>
+    <rect x="472" y="276" width="34" height="248" rx="6" fill="#b3a68d" opacity="0.85"/>
+    <rect x="472" y="276" width="34" height="10" rx="4" fill="#e8dfcb" opacity="0.35"/>
+    <path fill-rule="evenodd"
+          d="M556 262 h132 a18 18 0 0 1 18 18 v240 a18 18 0 0 1 -18 18 h-132
+             a18 18 0 0 1 -18 -18 v-240 a18 18 0 0 1 18 -18 z
+             M584 290 v188 h88 v-188 z"
+          fill="url(#metal)" stroke="#a8842f" stroke-width="3"/>
+    <path d="M556 262 h132 a18 18 0 0 1 18 18 v14 h-18 v-14 a0 0 0 0 0 0 -0 -2 h-114 a0 0 0 0 0 -0 2 v-14 z"
+          fill="#f0d494" opacity="0.45"/>
+    <rect x="520" y="393" width="96" height="14" rx="7" fill="url(#metal)" stroke="#a8842f" stroke-width="2"/>
+    <circle cx="612" cy="400" r="11" fill="#a8842f"/>
+  <path d="M130 302 L600 288 L600 512 L130 498
+           Q96 478 96 400 Q96 322 130 302 Z"
+        fill="#000" filter="url(#grain)" opacity="0.45"/>
+  </g>
+</svg>

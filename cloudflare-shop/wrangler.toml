@@ -1,0 +1,37 @@
+name = "iren-belt-shop"
+main = "worker/index.js"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# The storefront is a single-page application; the Worker serves the built
+# assets and falls back to index.html for every client-side route.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "iren-belt-shop"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+SITE_NAME = "Iren Belt"
+SITE_NAME_FA = "کمربند ایرن"
+SUPPORT_PHONE = "021-91000000"
+SUPPORT_MOBILE = "09120000000"
+INSTAGRAM = "https://instagram.com/irenbelt"
+TELEGRAM = "https://t.me/irenbelt"
+WHATSAPP = "https://wa.me/989120000000"
+FREE_SHIPPING_THRESHOLD = "5000000"
+STANDARD_SHIPPING = "450000"
+ADMIN_EMAIL = "admin@irenbelt.ir"
+
+# Uncomment for the production site. The local dev server keeps them in
+# .dev.vars (git-ignored).
+# [vars]
+# SESSION_SECRET = "a-long-random-string"
+
+[observability]
+enabled = true

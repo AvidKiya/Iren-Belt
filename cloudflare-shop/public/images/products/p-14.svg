@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="کیف پیک عسلی مدل کلاسیک">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f5f5f4"/><stop offset="1" stop-color="#e7e6e3"/>
+    </linearGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" result="n"/>
+    <feColorMatrix in="n" type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+    <feComposite operator="in" in2="SourceGraphic"/></filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <g transform="translate(-145 -150) scale(1.38)">
+    <ellipse cx="400" cy="640" rx="250" ry="34" fill="#000" opacity="0.08"/>
+    
+  <g>
+    <path d="M258 262 C 258 128, 542 128, 542 262" fill="none" stroke="#76462a" stroke-width="17" stroke-linecap="round"/>
+    <path d="M266 250 C 268 140, 532 140, 534 250" fill="none" stroke="#c28453" stroke-width="6" stroke-linecap="round" opacity="0.45"/>
+    <path d="M215 250 h370 q28 0 34 30 l26 250 q6 60 -55 60 h-380 q-61 0 -55 -60 l26 -250 q6 -30 34 -30 z"
+          fill="#a5663a"/>
+    <path d="M215 250 h370 q28 0 34 30 l6 58 h-460 l6 -58 q6 -30 34 -30 z" fill="#c28453" opacity="0.5"/>
+    <path d="M228 600 h344 q-12 34 -55 34 h-234 q-43 0 -55 -34 z" fill="#76462a" opacity="0.6"/>
+    <path d="M205 330 h390 l-14 130 q-3 26 -30 26 h-302 q-27 0 -30 -26 z" fill="#c28453" opacity="0.75"/>
+      <path d="M205 330 h390" stroke="#f0d6b8" stroke-width="2.5" stroke-dasharray="10 9" opacity="0.8"/>
+      <rect x="360" y="416" width="80" height="52" rx="8" fill="url(#metal)" stroke="#a8842f" stroke-width="3"/>
+      <circle cx="400" cy="442" r="11" fill="#a8842f"/>
+    <path d="M225 320 h350" stroke="#f0d6b8" stroke-width="2" stroke-dasharray="10 9" opacity="0.6"/>
+  </g>
+  <defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f0d494"/><stop offset="0.5" stop-color="#d8b25f"/><stop offset="1" stop-color="#a8842f"/>
+  </linearGradient></defs>
+  <rect x="200" y="240" width="400" height="360" fill="#000" filter="url(#grain)" opacity="0.45"/>
+  </g>
+</svg>

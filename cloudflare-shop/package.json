@@ -1,0 +1,37 @@
+{
+  "name": "iren-belt-cloudflare-shop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Iren Belt — a self-contained e-commerce storefront that runs entirely on Cloudflare Workers (static assets + Worker API + D1). No WordPress, no external backend.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5174",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4174",
+    "worker:dev": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:dry": "npm run build && wrangler deploy --dry-run",
+    "db:migrate:local": "wrangler d1 migrations apply iren-belt-shop --local",
+    "db:migrate:remote": "wrangler d1 migrations apply iren-belt-shop --remote",
+    "db:seed:local": "wrangler d1 execute iren-belt-shop --local --file ./seed/seed.sql",
+    "db:seed:remote": "wrangler d1 execute iren-belt-shop --remote --file ./seed/seed.sql",
+    "db:studio": "wrangler d1 studio iren-belt-shop",
+    "verify": "node scripts/verify.mjs",
+    "browser": "node scripts/browser-check.mjs",
+    "seed": "node scripts/build-seed.mjs && node scripts/generate-images.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.5",
+    "wrangler": "4.177.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
