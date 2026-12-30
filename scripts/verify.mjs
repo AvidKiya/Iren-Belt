@@ -243,6 +243,33 @@ group('Routing');
   check('the Wrangler configuration points at the worker', /main\s*=\s*"cloudflare\/iren-store-worker\.js"/.test(wrangler));
   check('the origin host is configurable', /ORIGIN_HOST/.test(wrangler) && /env\?\.ORIGIN_HOST/.test(worker));
 
+  // The Cloudflare dashboard configuration only works if the Worker name, the
+  // Wrangler version and the deploy command stay in sync with what the
+  // documentation promises.
+  const nestedWrangler = read('cloudflare/wrangler.toml');
+  check('the nested Wrangler configuration names the same worker',
+    /name\s*=\s*"iren-belt"/.test(nestedWrangler));
+  check('the nested Wrangler configuration points at the worker',
+    /main\s*=\s*"iren-store-worker\.js"/.test(nestedWrangler));
+  check('both Wrangler configurations agree on the origin host',
+    (wrangler.match(/ORIGIN_HOST\s*=\s*"([^"]+)"/) || [])[1] ===
+    (nestedWrangler.match(/ORIGIN_HOST\s*=\s*"([^"]+)"/) || [])[1]);
+  check('neither Wrangler configuration pins an account id',
+    !/account_id\s*=/.test(wrangler) && !/account_id\s*=/.test(nestedWrangler));
+
+  const pkg = JSON.parse(read('package.json'));
+  check('the Wrangler version is pinned for Cloudflare builds',
+    typeof pkg.devDependencies?.wrangler === 'string' && /^\d+\.\d+\.\d+$/.test(pkg.devDependencies.wrangler),
+    pkg.devDependencies?.wrangler);
+  check('the worker deploy script is available',
+    typeof pkg.scripts?.['deploy:worker'] === 'string' && pkg.scripts['deploy:worker'].includes('wrangler deploy'));
+
+  const cloudflareGuide = read('DEPLOY-CLOUDFLARE.md');
+  check('the Cloudflare guide lists the exact build configuration',
+    /npx wrangler deploy/.test(cloudflareGuide) && /Root directory/.test(cloudflareGuide));
+  check('the Cloudflare guide documents the build command as empty',
+    /Build command/.test(cloudflareGuide) && /خالی بگذارید/.test(cloudflareGuide));
+
   // The Worker is exercised with a stubbed fetch so the routing rules, the
   // forwarded client IP and the Set-Cookie header are verified without a
   // Cloudflare account.

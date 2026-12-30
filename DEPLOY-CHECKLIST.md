@@ -73,34 +73,66 @@ hash تبدیل می‌کند تا بازدیدکننده به صفحهٔ درس
 
 ## ۵. Cloudflare Workers Builds — تنظیمات دقیق
 
-**Workers & Pages → `iren-belt` → Settings → Builds**
+### ۵.۱ اتصال مخزن (فقط یک‌بار)
+
+**Workers & Pages → `iren-belt` → Settings → Builds → Connect**
 
 | فیلد | مقدار |
 |---|---|
-| Build command | *خالی* |
-| Deploy command | `npx wrangler deploy` |
-| Root directory | `/` |
-| Branch | `main` |
-| Environment variables | *خالی* (مقادیر در `wrangler.toml` هستند) |
-| Node.js version | `22` |
+| Git account | `AvidKiya` |
+| Git repository | `Iren-Belt` |
+| Git branch | `main` |
 
-اگر Root directory را `/cloudflare` گذاشتید، همان فرمان deploy کار می‌کند
-(در آن پوشه `wrangler.toml` دوم هم هست).
+نام Worker در پنل باید دقیقاً `iren-belt` باشد — همان نامی که در `name = "iren-belt"`
+داخل `wrangler.toml` آمده. ناهماهنگی نام، خطای `7003` یا انتشار روی Worker اشتباه
+می‌دهد.
+
+### ۵.۲ Build Configuration (کپی-کردنی)
+
+**Workers & Pages → `iren-belt` → Settings → Builds → Build Configuration**
+
+| فیلد | مقدار |
+|---|---|
+| Build command | *خالی بگذارید* |
+| Deploy command | `npx wrangler deploy` |
+| Preview command | `npx wrangler preview` (پیش‌فرض) |
+| Root directory | `/` |
+| Git branch | `main` |
+| Build variables and secrets | `NODE_VERSION` = `22` |
+| API token | پیش‌فرض Cloudflare |
+| Environment variables (runtime) | *خالی* |
+
+- **Build command خالی:** این Worker فایل `dist/` نمی‌سازد؛ فقط اسکریپت Worker را
+  آپلود می‌کند. گذاشتن `npm run build` بی‌فایده است.
+- **Root directory = `/`:** فایل `wrangler.toml` ریشه است و
+  `main = "cloudflare/iren-store-worker.js"` از همان‌جا resolve می‌شود.
+- **Wrangler پین شده:** `wrangler@4.177.0` در `package.json` است و Cloudflare از
+  همین نسخه استفاده می‌کند.
+- **متغیرهای runtime را دست نزنید:** `ORIGIN_HOST` و `ORIGIN_PATH_PREFIX` در
+  `wrangler.toml` هستند؛ افزودنشان در پنل مقدار فایل را بی‌اثر می‌کند.
+
+### ۵.۳ ذخیره و اجرا
+
+1. **Save** را بزنید.
+2. **Deployments → View build history** → کنار بیلد **⋯ → Retry build**.
+3. لاگ را کامل بخوانید.
 
 | خطای لاگ | راه‌حل |
 |---|---|
-| `Missing entry-point to Worker script` | Root directory را `/` یا `/cloudflare` کنید |
+| `Missing entry-point: The entry-point should be specified via the command line ... or the main config field` | Root directory را `/` کنید |
 | `No such file or directory: wrangler.toml` | Root directory را اصلاح کنید |
+| `Could not route to .../workers/services/<name> [code: 7003]` | نام Worker در پنل = `iren-belt`؛ `account_id` را از `wrangler.toml` حذف کنید |
 | `Workers deployments require a Workers plan` | Workers Paid لازم است یا از Origin Rules استفاده کنید |
 | `npm ERR! command not found: wrangler` | deploy command: `npx --yes wrangler@latest deploy` |
-| `Authentication error [code: 10000]` | اتصال GitHub را در پنل دوباره برقرار کنید |
+| `Authentication error [code: 10000]` | در Build Configuration روی **Create new token** بزنید |
+| `Failed: The build token selected for this build has been deleted or rolled` | یک API token تازه بسازید و ذخیره کنید |
 
-انتشار بدون پنل (اختیاری):
+### ۵.۴ انتشار بدون پنل (اختیاری)
 
 ```bash
 export CLOUDFLARE_API_TOKEN="<token>"
-export CLOUDFLARE_ACCOUNT_ID="<account id>"
-npx wrangler deploy
+npm run deploy:worker:dry      # صحت bundle بدون آپلود
+npm run deploy:worker          # انتشار واقعی
 unset CLOUDFLARE_API_TOKEN
 ```
 

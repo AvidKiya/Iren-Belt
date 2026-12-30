@@ -116,44 +116,85 @@ npx wrangler deploy
 بگذارید و فرمان build را خالی بگذارید؛ این Worker مرحلهٔ build ندارد. برای تغییر
 هاست مبدأ فقط `ORIGIN_HOST` را در `wrangler.toml` عوض کنید.
 
-#### تنظیمات دقیق Workers Builds (کپی-کردنی)
+#### گام ۱ — اتصال مخزن (فقط یک‌بار)
 
-در پنل Cloudflare: **Workers & Pages → `iren-belt` → Settings → Builds** و این مقادیر را
-دقیقاً وارد کنید:
+در پنل Cloudflare: **Workers & Pages → `iren-belt` → Settings → Builds → Connect**
 
 | فیلد | مقدار |
 |---|---|
-| **Build command** | خالی بگذارید (این Worker مرحلهٔ build ندارد) |
+| **Git account** | `AvidKiya` (همان حسابی که مخزن در آن است) |
+| **Git repository** | `Iren-Belt` |
+| **Git branch** | `main` |
+
+> نام Worker در پنل باید دقیقاً `iren-belt` باشد؛ همین نام در `name = "iren-belt"`
+> داخل `wrangler.toml` هم آمده. اگر نام‌ها فرق کند، Wrangler Worker اشتباه را
+> آپلود می‌کند یا خطای `7003` می‌دهد.
+
+#### گام ۲ — Build Configuration (کپی-کردنی)
+
+**Workers & Pages → `iren-belt` → Settings → Builds → Build Configuration**
+
+| فیلد | مقدار |
+|---|---|
+| **Build command** | *خالی بگذارید* — این Worker هیچ مرحلهٔ build ندارد |
 | **Deploy command** | `npx wrangler deploy` |
+| **Preview command** | `npx wrangler preview` (پیش‌فرض؛ یا خالی اگر Preview نمی‌خواهید) |
 | **Root directory** | `/` (ریشهٔ مخزن — فایل `wrangler.toml` آنجاست) |
-| **Branch** | `main` برای انتشار production |
-| **Environment variables** | خالی؛ `ORIGIN_HOST` و `ORIGIN_PATH_PREFIX` در `wrangler.toml` تعریف شده‌اند |
-| **Node.js version** | `22` (اگر فیلد نسخه دارد) |
+| **Git branch** | `main` |
+| **Build variables and secrets** | `NODE_VERSION` = `22` |
+| **API token** | پیش‌فرض Cloudflare (خودکار ساخته می‌شود) |
+| **Environment variables (runtime)** | خالی — `ORIGIN_HOST` و `ORIGIN_PATH_PREFIX` در `wrangler.toml` تعریف شده‌اند |
 
-اگر ریشهٔ پروژه را روی `/cloudflare` گذاشته‌اید، **Root directory** را `/cloudflare` کنید؛
-در آن پوشه یک `wrangler.toml` دوم با همان تنظیمات وجود دارد و فرمان deploy همان
-`npx wrangler deploy` می‌ماند.
+نکته‌های مهم این جدول:
 
-پس از ذخیره، یک **Retry build** بزنید و لاگ را بخوانید:
+- **Build command خالی می‌ماند.** برخلاف پروژه‌های static، این Worker فایل
+  `dist/` نمی‌سازد؛ فقط یک اسکریپت جاوااسکریپت را آپلود می‌کند. اگر اینجا
+  `npm run build` بگذارید، بیلد Vite اجرا می‌شود ولی Worker از آن استفاده نمی‌کند.
+- **Root directory خالی یا `/` باشد.** اگر `/` باشد، `wrangler.toml` ریشه پیدا
+  می‌شود و `main = "cloudflare/iren-store-worker.js"` به‌درستی resolve می‌شود.
+  اگر `/cloudflare` بگذارید، `wrangler.toml` دوم آنجا کار می‌کند و همان فرمان deploy
+  می‌ماند — ولی `/` ساده‌تر است.
+- **نسخهٔ Wrangler در `package.json` پین شده است** (`wrangler@4.177.0`). Cloudflare
+  از نسخهٔ داخل `package.json` استفاده می‌کند، پس بیلد و محیط محلی یکی می‌مانند.
+- **متغیرهای runtime را دست نزنید.** اگر در پنل `ORIGIN_HOST` را اضافه کنید، مقدار
+  `wrangler.toml` بی‌اثر می‌شود؛ هاست مبدأ را در `wrangler.toml` عوض کنید.
+
+#### گام ۳ — ذخیره و اجرا
+
+1. **Save** را بزنید (تغییرات از بیلد بعدی اعمال می‌شوند).
+2. به **Deployments → View build history** بروید، کنار آخرین بیلد **⋯ → Retry build**.
+3. لاگ را کامل بخوانید. جدول زیر خطاهای رایج را پوشش می‌دهد:
 
 | خطای لاگ | معنی | راه‌حل |
 |---|---|---|
-| `Missing entry-point to Worker script` | Wrangler فایل ورودی را پیدا نکرد | Root directory باید `/` یا `/cloudflare` باشد و `main = ...` در `wrangler.toml` به مسیر درست اشاره کند |
+| `Missing entry-point: The entry-point should be specified via the command line (e.g. wrangler deploy path/to/script) or the main config field` | فایل `wrangler.toml` در Root directory پیدا نشده | Root directory را `/` کنید |
 | `No such file or directory: wrangler.toml` | فایل پیکربندی در مسیر build نیست | Root directory را اصلاح کنید |
-| `Workers deployments require a Workers plan` / `Subscription required` | پلن اکانت اجازهٔ deploy ندارد | Workers Paid یا روش Origin Rules (بخش ۱) را انتخاب کنید |
-| `npm ERR! command not found: wrangler` | npx در محیط build در دسترس نیست | Deploy command را به `npx --yes wrangler@latest deploy` تغییر دهید |
-| `Authentication error [code: 10000]` | توکن GitHub در Cloudflare منقضی یا بی‌دسترسی شده | اتصال GitHub را در پنل دوباره برقرار کنید |
+| `Could not route to /client/v4/accounts/<ID>/workers/services/<name> [code: 7003]` | نام Worker یا `account_id` اشتباه است | نام Worker در پنل را `iren-belt` کنید؛ `account_id` را از `wrangler.toml` حذف کنید |
+| `Workers deployments require a Workers plan` / `Subscription required` | پلن اکانت اجازهٔ deploy ندارد | Workers Paid لازم است یا از Origin Rules (بخش ۱) استفاده کنید |
+| `npm ERR! command not found: wrangler` | npx در محیط build در دسترس نیست | Deploy command: `npx --yes wrangler@latest deploy` |
+| `Authentication error [code: 10000]` | توکن build منقضی یا بی‌دسترسی شده | در Build Configuration روی **Create new token** بزنید تا توکن تازه ساخته شود |
+| `Failed: The build token selected for this build has been deleted or rolled` | توکن قبلی چرخش یا حذف شده | همان‌جا یک **API token** تازه بسازید و ذخیره کنید |
 
-اگر deploy از پنل جواب نداد، بدون پنل هم می‌شود منتشر کرد: یک token از
-**Workers & Pages → API Tokens → Create** بسازید و در ترمینال خودتان اجرا کنید:
+#### گام ۴ — انتشار بدون پنل (اختیاری)
+
+اگر بیلد از پنل جواب نداد، از ترمینال خودتان منتشر کنید. توکن از
+**My Profile → API Tokens → Create Token** با دسترسی
+**Workers Scripts: Edit** و **Workers Routes: Edit** بسازید:
 
 ```bash
 export CLOUDFLARE_API_TOKEN="<token>"
-export CLOUDFLARE_ACCOUNT_ID="<account id>"
-npx wrangler deploy
+npm run deploy:worker          # یا: npx wrangler deploy
+unset CLOUDFLARE_API_TOKEN
 ```
 
-پس از موفقیت، توکن را پاک کنید (`unset CLOUDFLARE_API_TOKEN`).
+قبل از انتشار واقعی، بدون دست زدن به Worker زنده صحت را ببینید:
+
+```bash
+npm run deploy:worker:dry      # فقط bundle می‌سازد و چیزی آپلود نمی‌کند
+```
+
+اگر این فرمان روی کامپیوتر شما موفق شد ولی بیلد Cloudflare شکست خورد، مشکل از
+توکن یا دسترسی حساب است، نه از کد Worker.
 
 ```js
 export default {
