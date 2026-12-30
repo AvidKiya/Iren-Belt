@@ -1,0 +1,21 @@
+# Wrangler configuration for the Iren Belt routing Worker.
+#
+# The Worker is a path router: it forwards /iren-store/* and every other path
+# to the WordPress host while keeping the headers and Set-Cookie intact. It
+# does not serve the storefront bundle itself — that stays on the host.
+#
+# Deploy from the repository root:
+#   npx wrangler deploy --config cloudflare/wrangler.toml
+#
+# Cloudflare Workers Builds (GitHub integration): set the deploy command to
+#   npx wrangler deploy --config cloudflare/wrangler.toml
+# and leave the build command empty, because this Worker has no build step.
+
+name = "iren-belt"
+main = "iren-store-worker.js"
+compatibility_date = "2024-11-11"
+
+# The Worker forwards to the WordPress origin and keeps the client IP.
+[vars]
+ORIGIN_HOST = "linux522.centraldnserver.com"
+ORIGIN_PATH_PREFIX = "/~kiyaco24"
