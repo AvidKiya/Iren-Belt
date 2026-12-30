@@ -236,3 +236,7 @@
   .iren-admin-order-meta { grid-template-columns: 1fr; }
   .iren-admin-order-modal>footer { align-items: flex-start; flex-direction: column; }
 }
+
+.iren-woo-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 12px; padding: 10px 14px; border: 1px solid var(--iren-border, #e5dccb); border-radius: 12px; background: var(--iren-surface, #fff); color: var(--iren-text, #292622); font-size: .75rem; }
+.iren-woo-notice button { flex-shrink: 0; padding: 6px 10px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+@media (max-width: 600px) { .iren-woo-notice { align-items: flex-start; flex-direction: column; } }

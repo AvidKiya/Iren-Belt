@@ -3,12 +3,13 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Headphones, Home, Mail, Menu, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
 import { formatIrenPrice, useIren } from './iren-store.jsx';
 import { irenColorPalette } from './iren-data.js';
+import { irenAsset } from './iren-woo-api.js';
 
 export function IrenLogo({ gold = false, footer = false }) {
   const { settings, theme } = useIren();
-  const src = theme === 'dark'
+  const src = irenAsset(theme === 'dark'
     ? '/images/iren-belt-logo-dark.png'
-    : settings.logoImage || '/images/iren-belt-logo-emblem.png';
+    : settings.logoImage || '/images/iren-belt-logo-emblem.png');
   return <Link to="/" className={`iren-logo nx-logo ${footer ? 'nx-logo-footer' : ''}`} aria-label={settings.tagline}>
     <span className="nx-logo-mark"><img src={src} alt="" /></span>
     <span className="nx-logo-copy"><b>{settings.siteName}</b><small>{settings.tagline}</small></span>

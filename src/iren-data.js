@@ -1,3 +1,5 @@
+import { irenAsset } from './iren-woo-api.js';
+
 export const irenCategories = [
   { id: 1, slug: 'leather', name: 'چرم', count: 3 },
   { id: 2, slug: 'suede', name: 'جیر', count: 2 },
@@ -11,7 +13,10 @@ export const irenColorPalette = {
   'طبیعی': '#c7ad8c', 'کرم': '#e5d7bd', 'طلایی': '#c49a45',
 };
 
-const images = (number) => [`/images/belt-${((number - 1) % 5) + 1}.jpg`, `/images/product-${((number - 1) % 10) + 1}.jpg`];
+const images = (number) => [
+  irenAsset(`/images/belt-${((number - 1) % 5) + 1}.jpg`),
+  irenAsset(`/images/product-${((number - 1) % 10) + 1}.jpg`),
+];
 
 export const irenProducts = [
   {

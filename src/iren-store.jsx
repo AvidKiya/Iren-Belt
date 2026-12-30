@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { irenCategories, irenDemoAdmins, irenDemoColleagues, irenDemoPaymentSettings, irenDemoSupportTickets, irenProducts, irenSettings } from './iren-data.js';
 
-const IrenContext = createContext(null);
+export const IrenContext = createContext(null);
 
 const demoShopperAccounts = {
   customer: { username: 'customer', password: 'customer123', name: 'کاربر ایرن', role: 'customer', status: 'active', email: 'customer@example.com' },
@@ -33,10 +33,15 @@ export const getIrenPackQuantity = (product) => product?.gender === 'men'
 
 export const IREN_WHOLESALE_MINIMUM_INVOICE = 3000000;
 
-export const getIrenWholesaleMinimumInvoice = (settings) => Math.max(
-  IREN_WHOLESALE_MINIMUM_INVOICE,
-  Number(settings?.wholesaleMinimumInvoice) || IREN_WHOLESALE_MINIMUM_INVOICE,
-);
+export const getIrenWholesaleMinimumInvoice = (settings) => {
+  // WooCommerce does not expose the demo's 3,000,000-Toman invoice rule.
+  // An explicit zero disables that local rule when the remote provider is used.
+  if (settings?.wholesaleMinimumInvoice === 0 || settings?.wholesaleMinimumInvoice === '0') return 0;
+  return Math.max(
+    IREN_WHOLESALE_MINIMUM_INVOICE,
+    Number(settings?.wholesaleMinimumInvoice) || IREN_WHOLESALE_MINIMUM_INVOICE,
+  );
+};
 
 async function hashDemoPassword(password) {
   if (window.crypto?.subtle) {
