@@ -242,6 +242,33 @@ group('Routing');
   check('the worker has a Wrangler configuration', /name\s*=\s*"iren-belt"/.test(wrangler));
   check('the Wrangler configuration points at the worker', /main\s*=\s*"cloudflare\/iren-store-worker\.js"/.test(wrangler));
   check('the origin host is configurable', /ORIGIN_HOST/.test(wrangler) && /env\?\.ORIGIN_HOST/.test(worker));
+
+  // The Worker is exercised with a stubbed fetch so the routing rules, the
+  // forwarded client IP and the Set-Cookie header are verified without a
+  // Cloudflare account.
+  const workerFactory = new Function(worker.replace('export default', 'return'));
+  const routingWorker = workerFactory();
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (target, options) => {
+    calls.push({ target: String(target), options });
+    return new Response('ok', { status: 200, headers: { 'set-cookie': 'wordpress_logged_in=abc; Path=/' } });
+  };
+  try {
+    const request = new Request('https://example.com/iren-store/product/classic-brown?x=1', {
+      headers: { 'cf-connect-ip': '203.0.113.7' },
+    });
+    const response = await routingWorker.fetch(request, {});
+    const [call] = calls;
+    check('the worker maps the storefront path to the host',
+      call?.target === 'https://linux522.centraldnserver.com/~kiyaco24/iren-store/product/classic-brown?x=1', call?.target);
+    check('the worker sets the origin host header', call?.options?.headers?.get('host') === 'linux522.centraldnserver.com');
+    check('the worker forwards the client IP', call?.options?.headers?.get('x-forwarded-for') === '203.0.113.7');
+    check('the worker keeps the session cookie', response.headers.get('set-cookie')?.includes('wordpress_logged_in'));
+    check('the worker marks the origin', response.headers.get('x-iren-origin') === 'cloudflare-worker');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 }
 
 /* ------------------------------------------------------------------ 6. assets */
