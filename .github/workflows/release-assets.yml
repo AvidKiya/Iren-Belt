@@ -26,6 +26,13 @@ on:
 permissions:
   contents: write
 
+# Publishing a release fires both the "release" and the tag "push" event at
+# the same moment. The runs are serialised per tag so the two uploads cannot
+# race each other while replacing an asset.
+concurrency:
+  group: release-assets-${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   upload:
     runs-on: ubuntu-latest
