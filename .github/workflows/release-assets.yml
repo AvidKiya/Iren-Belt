@@ -3,13 +3,16 @@ name: Release assets
 # The release packages live in the repository (release/*.zip). This workflow
 # attaches them to a GitHub release so they can be downloaded directly.
 #
-# It runs automatically when a release is published and can also be started
-# manually for an existing tag:
+# It runs when a release is published, when a v* tag is pushed, and can also
+# be started manually for an existing tag:
 #   gh workflow run release-assets.yml -f tag=v2.0.0
 
 on:
   release:
     types: [published]
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       tag:
@@ -31,7 +34,7 @@ jobs:
       - name: Attach the release packages
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
           for file in \
