@@ -112,10 +112,6 @@ define('ADMIN_COOKIE_PATH', '/');
 npx wrangler deploy
 ```
 
-در Cloudflare Workers Builds (اتصال GitHub) فرمان deploy را روی `npx wrangler deploy`
-بگذارید و فرمان build را خالی بگذارید؛ این Worker مرحلهٔ build ندارد. برای تغییر
-هاست مبدأ فقط `ORIGIN_HOST` را در `wrangler.toml` عوض کنید.
-
 #### گام ۱ — اتصال مخزن (فقط یک‌بار)
 
 در پنل Cloudflare: **Workers & Pages → `iren-belt` → Settings → Builds → Connect**
@@ -175,6 +171,38 @@ npx wrangler deploy
 | `Authentication error [code: 10000]` | توکن build منقضی یا بی‌دسترسی شده | در Build Configuration روی **Create new token** بزنید تا توکن تازه ساخته شود |
 | `Failed: The build token selected for this build has been deleted or rolled` | توکن قبلی چرخش یا حذف شده | همان‌جا یک **API token** تازه بسازید و ذخیره کنید |
 
+#### کد Worker
+
+کد Worker در `cloudflare/iren-store-worker.js` است. نسخهٔ فشردهٔ همان منطق:
+
+```js
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const originHost = env?.ORIGIN_HOST || 'linux522.centraldnserver.com';
+    const prefix = env?.ORIGIN_PATH_PREFIX || '/~kiyaco24';
+    let path = url.pathname;
+
+    if (path === '/iren-store' || path === '/iren-store/') path = `${prefix}/iren-store/`;
+    else path = `${prefix}${path}`;
+
+    const target = new URL(`https://${originHost}${path}${url.search}`);
+    const headers = new Headers(request.headers);
+    headers.set('host', originHost);
+    headers.set('cf-connect-ip', request.headers.get('cf-connect-ip') || '');
+
+    const response = await fetch(target, {
+      method: request.method, headers, body: request.body, redirect: 'manual',
+    });
+    const out = new Headers(response.headers);
+    out.set('x-iren-origin', 'cloudflare-worker');
+    return new Response(response.body, {
+      status: response.status, statusText: response.statusText, headers: out,
+    });
+  },
+};
+```
+
 #### گام ۴ — انتشار بدون پنل (اختیاری)
 
 اگر بیلد از پنل جواب نداد، از ترمینال خودتان منتشر کنید. توکن از
@@ -196,29 +224,7 @@ npm run deploy:worker:dry      # فقط bundle می‌سازد و چیزی آپ�
 اگر این فرمان روی کامپیوتر شما موفق شد ولی بیلد Cloudflare شکست خورد، مشکل از
 توکن یا دسترسی حساب است، نه از کد Worker.
 
-```js
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const originHost = 'linux522.centraldnserver.com';
-    let path = url.pathname;
 
-    if (path === '/iren-store' || path === '/iren-store/') path = '/~kiyaco24/iren-store/';
-    else if (path.startsWith('/iren-store/')) path = `/~kiyaco24${path}`;
-    else path = `/~kiyaco24${path}`;
-
-    const target = new URL(`https://${originHost}${path}${url.search}`);
-    const headers = new Headers(request.headers);
-    headers.set('host', originHost);
-    headers.set('cf-connect-ip', request.headers.get('cf-connect-ip') || '');
-
-    const response = await fetch(target, { method: request.method, headers, body: request.body, redirect: 'manual' });
-    const out = new Headers(response.headers);
-    out.set('x-iren-origin', 'cloudflare-worker');
-    return new Response(response.body, { status: response.status, statusText: response.statusText, headers: out });
-  },
-};
-```
 
 نکات این Worker:
 
