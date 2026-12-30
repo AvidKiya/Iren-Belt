@@ -61,9 +61,26 @@ iren-store/              ← محتوای app: index.html، assets/، images/، 
 domain-root/             ← robots.txt و sitemap.xml برای ریشه دامنه
 ```
 
-در `iren-store/assets/` فقط دو bundleای قرار می‌گیرند که در `index.html` مرجع شده‌اند؛ bundleهای قدیمی `dist/assets` عمداً داخل بسته نیستند. بعد از آپلود، `README-UPLOAD.txt` را بخوانید و مسیرهای REST را تست کنید.
+در `iren-store/assets/` همهٔ bundleها قرار می‌گیرند — هم آن‌هایی که در `index.html` مرجع شده‌اند و هم chunkهای lazy (پنل مدیریت، پشتیبانی، پرداخت). بعد از آپلود، `README-UPLOAD.txt` را بخوانید و مسیرهای REST را تست کنید.
 
-اگر دامنه نهایی متفاوت است، `window.IREN_WOO.siteUrl`، canonical/OG URLهای استاتیک `index.html` و URLهای `robots.txt`/`sitemap.xml` را به HTTPS دامنه نهایی تغییر دهید. `robots.txt` و `sitemap.xml` در ریشه دامنه برای موتورهای جستجو خوانده می‌شوند؛ قرار دادن آن‌ها فقط داخل `iren-store` کافی نیست.
+#### فایل‌هایی که باید هنگام جایگزینی دامنهٔ نهایی ویرایش شوند
+
+بستهٔ فعلی با نشانی هاست آزمایشی ساخته شده است
+(`https://linux522.centraldnserver.com/~kiyaco24/iren-store/`). پیش از انتشار نهایی
+این فایل‌ها را ویرایش کنید — هم در مخزن (`npm run build` دوباره بگیرید) و هم در
+فایل‌های داخل بسته:
+
+| فایل | مقداری که باید عوض شود |
+|---|---|
+| `index.html` → `<link rel="canonical">` | نشانی پایهٔ دامنهٔ نهایی |
+| `index.html` → `<meta property="og:url">` | نشانی پایهٔ دامنهٔ نهایی |
+| `index.html` → `<meta property="og:image">` | نشانی `og-image.png` روی دامنهٔ نهایی |
+| `index.html` → `<meta name="twitter:image">` | نشانی `og-image.png` روی دامنهٔ نهایی |
+| `index.html` → بلوک `window.IREN_WOO` (اختیاری) | `siteUrl` دامنهٔ نهایی و در صورت نیاز `router: 'browser'` |
+| `domain-root/robots.txt` | خط `Sitemap:` و مسیرهای `Disallow` |
+| `domain-root/sitemap.xml` | همهٔ `<loc>`ها |
+
+`robots.txt` و `sitemap.xml` در ریشه دامنه برای موتورهای جستجو خوانده می‌شوند؛ قرار دادن آن‌ها فقط داخل `iren-store` کافی نیست. اگر نشانی پوشهٔ app روی دامنهٔ نهایی عوض شود (مثلاً از `/iren-store/` به `/`)، مسیرهای `Disallow` و همهٔ `<loc>`ها هم باید همان‌جا تغییر کنند.
 
 ## ۴. تنظیمات لازم در WordPress و WooCommerce
 

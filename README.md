@@ -10,13 +10,24 @@ npm run dev          # Vite روی 0.0.0.0:3000
 npm run build        # بیلد نسبی برای نصب در زیرپوشه (پیش‌فرض)
 npm run build:root   # بیلد با مسیر مطلق برای نصب در ریشهٔ دامنه
 npm run verify       # چک‌لیست خودکار کیفیت (بدون وابستگی)
+npm run browser      # تست مرورگر واقعی (نیازمند preview در حال اجرا روی 4173)
 npm run package      # ساخت release/iren-belt-storefront.zip از خروجی build
+```
+
+تست مرورگر خودش Chromium و `playwright-core` را در `.cache/browser` (که در
+`.gitignore` است) نصب می‌کند؛ نیازی به نصب دستی نیست:
+
+```bash
+npm run build && npx vite preview --port 4173 &
+npm run browser
 ```
 
 اپ با hash router اجرا می‌شود (`/iren-store/#/shop`) تا یک بیلد در هر زیرپوشه‌ای
 کار کند. برای آدرس تمیز روی ریشهٔ دامنه از `npm run build:root` و
 `window.IREN_WOO.router = 'browser'` استفاده کنید (راهنمای کامل در
 `DEPLOY-WOOCOMMERCE.md`).
+
+ترتیب کارهای انتشار و مقادیری که باید کپی شوند در `DEPLOY-CHECKLIST.md` آمده است.
 
 Vite روی `0.0.0.0:3000` اجرا می‌شود. پیش‌نمایش شامل صفحه خانه، فروشگاه، جستجو و دسته‌بندی، جزئیات محصول و گزینه‌ها، سبد، تسویه و پرداخت کارت‌به‌کارت نمایشی، درخواست همکاری، تغییر نقش نمایشی و پنل `/admin` است. رابط کاربری با پالت کرم/مشکی/طلایی/قهوه‌ای، navigation شناور و bottom tab bar اپ‌مانند برای موبایل و safe-area iPhone طراحی شده است.
 

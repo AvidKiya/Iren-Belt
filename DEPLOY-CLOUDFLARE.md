@@ -116,6 +116,45 @@ npx wrangler deploy
 بگذارید و فرمان build را خالی بگذارید؛ این Worker مرحلهٔ build ندارد. برای تغییر
 هاست مبدأ فقط `ORIGIN_HOST` را در `wrangler.toml` عوض کنید.
 
+#### تنظیمات دقیق Workers Builds (کپی-کردنی)
+
+در پنل Cloudflare: **Workers & Pages → `iren-belt` → Settings → Builds** و این مقادیر را
+دقیقاً وارد کنید:
+
+| فیلد | مقدار |
+|---|---|
+| **Build command** | خالی بگذارید (این Worker مرحلهٔ build ندارد) |
+| **Deploy command** | `npx wrangler deploy` |
+| **Root directory** | `/` (ریشهٔ مخزن — فایل `wrangler.toml` آنجاست) |
+| **Branch** | `main` برای انتشار production |
+| **Environment variables** | خالی؛ `ORIGIN_HOST` و `ORIGIN_PATH_PREFIX` در `wrangler.toml` تعریف شده‌اند |
+| **Node.js version** | `22` (اگر فیلد نسخه دارد) |
+
+اگر ریشهٔ پروژه را روی `/cloudflare` گذاشته‌اید، **Root directory** را `/cloudflare` کنید؛
+در آن پوشه یک `wrangler.toml` دوم با همان تنظیمات وجود دارد و فرمان deploy همان
+`npx wrangler deploy` می‌ماند.
+
+پس از ذخیره، یک **Retry build** بزنید و لاگ را بخوانید:
+
+| خطای لاگ | معنی | راه‌حل |
+|---|---|---|
+| `Missing entry-point to Worker script` | Wrangler فایل ورودی را پیدا نکرد | Root directory باید `/` یا `/cloudflare` باشد و `main = ...` در `wrangler.toml` به مسیر درست اشاره کند |
+| `No such file or directory: wrangler.toml` | فایل پیکربندی در مسیر build نیست | Root directory را اصلاح کنید |
+| `Workers deployments require a Workers plan` / `Subscription required` | پلن اکانت اجازهٔ deploy ندارد | Workers Paid یا روش Origin Rules (بخش ۱) را انتخاب کنید |
+| `npm ERR! command not found: wrangler` | npx در محیط build در دسترس نیست | Deploy command را به `npx --yes wrangler@latest deploy` تغییر دهید |
+| `Authentication error [code: 10000]` | توکن GitHub در Cloudflare منقضی یا بی‌دسترسی شده | اتصال GitHub را در پنل دوباره برقرار کنید |
+
+اگر deploy از پنل جواب نداد، بدون پنل هم می‌شود منتشر کرد: یک token از
+**Workers & Pages → API Tokens → Create** بسازید و در ترمینال خودتان اجرا کنید:
+
+```bash
+export CLOUDFLARE_API_TOKEN="<token>"
+export CLOUDFLARE_ACCOUNT_ID="<account id>"
+npx wrangler deploy
+```
+
+پس از موفقیت، توکن را پاک کنید (`unset CLOUDFLARE_API_TOKEN`).
+
 ```js
 export default {
   async fetch(request, env) {

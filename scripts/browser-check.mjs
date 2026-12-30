@@ -7,8 +7,10 @@
  *
  * Usage:  node scripts/browser-check.mjs [baseUrl]
  */
-import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +18,42 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const baseUrl = process.argv[2] || 'http://127.0.0.1:4173/';
 const shotDir = join(root, '.cache', 'screenshots');
 mkdirSync(shotDir, { recursive: true });
+
+/**
+ * The browser dependencies live in .cache/browser so the repository stays
+ * clean. They are installed on the first run.
+ */
+const cache = join(root, '.cache', 'browser');
+if (!existsSync(join(cache, 'node_modules', 'playwright-core'))) {
+  console.log('Installing the browser dependencies…');
+  mkdirSync(cache, { recursive: true });
+  execFileSync('npm', ['install', '--prefix', cache, '--no-audit', '--no-fund', 'playwright-core', '@sparticuz/chromium'], { stdio: 'inherit' });
+}
+const cacheRequire = createRequire(join(cache, 'package.json'));
+const { chromium } = cacheRequire('playwright-core');
+
+/** A headless Chromium binary that works without a desktop environment. */
+async function resolveChromium() {
+  if (process.env.IREN_CHROMIUM_PATH) return process.env.IREN_CHROMIUM_PATH;
+  const sparticuz = cacheRequire('@sparticuz/chromium');
+  const chromiumModule = sparticuz.default || sparticuz;
+  // executablePath() reuses /tmp/chromium when it exists, so a truncated file
+  // from an interrupted run has to be discarded first.
+  const cached = join(tmpdir(), 'chromium');
+  if (existsSync(cached) && statSync(cached).size === 0) rmSync(cached, { force: true });
+  const executablePath = await chromiumModule.executablePath();
+  // Amazon Linux 2023 ships its own libraries; elsewhere the packaged set is
+  // needed for libnspr4 and friends.
+  const libDir = join('/tmp', 'al2023', 'lib');
+  if (!existsSync(libDir) && typeof sparticuz.inflate === 'function') {
+    const binDir = join(cache, 'node_modules', '@sparticuz', 'chromium', 'bin');
+    await sparticuz.inflate(join(binDir, 'al2023.tar.br'));
+  }
+  if (existsSync(libDir)) {
+    process.env.LD_LIBRARY_PATH = [libDir, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
+  }
+  return executablePath;
+}
 
 const failures = [];
 let passes = 0;
@@ -33,7 +71,7 @@ const launchOptions = {
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none'],
 };
 // Allow an explicit Chromium binary (useful in restricted sandboxes).
-if (process.env.IREN_CHROMIUM_PATH) launchOptions.executablePath = process.env.IREN_CHROMIUM_PATH;
+launchOptions.executablePath = await resolveChromium();
 const browser = await chromium.launch(launchOptions);
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
 const page = await context.newPage();
