@@ -1,0 +1,238 @@
+/* Final accessibility and administration layer.
+   Loaded last so legacy light surfaces cannot leak into dark mode. */
+:root {
+  --nx-muted: #655749;
+  --nx-gold-2: #76501d;
+  --nx-danger: #a43f3f;
+  --iren-gold-dark: #76501d;
+  --iren-muted: #655749;
+  --iren-ink: #1c1815;
+  --iren-border: #d8c9b5;
+  --iren-danger: #a43f3f;
+  --iren-gold-soft: #f0e2c7;
+}
+:root[data-theme='dark'] {
+  --nx-muted: #c4b5a2;
+  --nx-gold-2: #dfbc78;
+  --nx-danger: #ffaaaa;
+  --iren-gold-dark: #dfbc78;
+  --iren-muted: #c4b5a2;
+  --iren-ink: #f7efe2;
+  --iren-border: #4b3b2c;
+  --iren-danger: #ffaaaa;
+  --iren-gold-soft: #3a2b1b;
+}
+
+/* Storefront: keep secondary text readable on both the warm and dark palettes. */
+.nx-footer { color: #d8c9b5; }
+.nx-footer-brand p { color: #c4b5a2; }
+.nx-logo-footer .nx-logo-copy small { color: #c4b5a2; }
+.nx-footer-bottom { color: #b7a894; }
+.nx-hero-sticker span { color: #f0c97e; text-shadow: 0 1px 5px rgba(0, 0, 0, .7); }
+.nx-hero-sticker small { color: #eee7dc; }
+.nx-button-gold:hover { background: #c49a45; color: #17181c; }
+:root[data-theme='dark'] .nx-button-gold:hover { background: var(--nx-gold-2); color: #1c1815; }
+:root[data-theme='dark'] .nx-status-success { background: rgba(80, 180, 110, .14); color: #9be0ad; }
+:root[data-theme='dark'] .nx-footer-social a { border-color: #6b5134; }
+
+/* Admin design tokens are shared by the login screen and the panel shell. */
+.iren-admin-shell, .iren-admin-login {
+  --admin-bg: #f5f0e6;
+  --admin-surface: #fffdf8;
+  --admin-soft: #eee5d8;
+  --admin-input: #fffdf8;
+  --admin-text: #1c1815;
+  --admin-muted: #655749;
+  --admin-border: #d8c9b5;
+  --admin-gold-text: #76501d;
+  --admin-button-bg: #1c1815;
+  --admin-button-text: #fffaf0;
+  --admin-danger-soft: #fff0f0;
+  --admin-danger-text: #963b3b;
+  --admin-danger-border: #e5b8b8;
+  --admin-row-hover: #f8f2e9;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+}
+:root[data-theme='dark'] .iren-admin-shell, :root[data-theme='dark'] .iren-admin-login {
+  --admin-bg: #15110e;
+  --admin-surface: #211a15;
+  --admin-soft: #30251b;
+  --admin-input: #2a2119;
+  --admin-text: #f7efe2;
+  --admin-muted: #c4b5a2;
+  --admin-border: #4b3b2c;
+  --admin-gold-text: #dfbc78;
+  --admin-button-bg: #f7efe2;
+  --admin-button-text: #1c1815;
+  --admin-danger-soft: #3a2526;
+  --admin-danger-text: #ffb4b4;
+  --admin-danger-border: #6b3d3d;
+  --admin-row-hover: #2b211a;
+}
+.iren-admin-body { padding-bottom: 0 !important; }
+
+/* Login: never leave light text on the old white card. */
+.iren-admin-login { background: var(--admin-bg); color: var(--admin-text); }
+.iren-admin-login-card { border: 1px solid var(--admin-border); border-top: 3px solid var(--iren-gold); border-radius: 22px; background: var(--admin-surface); color: var(--admin-text); box-shadow: var(--iren-shadow); }
+.iren-admin-login-card h1, .iren-admin-login-card .iren-logo .nx-logo-copy b, .iren-admin-login-card .iren-logo span { color: var(--admin-text); }
+.iren-admin-login-card .iren-logo .nx-logo-copy small, .iren-admin-login-card>p { color: var(--admin-muted); }
+.iren-admin-login-card .iren-eyebrow, .iren-admin-login-card .iren-text-link { color: var(--admin-gold-text); }
+.iren-admin-login-card label, .iren-admin-login-card input { color: var(--admin-text); }
+.iren-admin-login-card input { border-color: var(--admin-border); background: var(--admin-input); }
+.iren-admin-login-card input::placeholder { color: var(--admin-muted); }
+
+/* Panel shell and navigation. */
+.iren-admin-shell { background: var(--admin-bg); color: var(--admin-text); }
+.iren-admin-sidebar { background: #1c1815; color: #d8c9b5; }
+.iren-admin-brand { border-color: #45362a; }
+.iren-admin-brand>span { color: #c4b5a2; }
+.iren-admin-brand .iren-logo .nx-logo-copy b, .iren-admin-brand .iren-logo span { color: #fffaf0; }
+.iren-admin-brand .iren-logo .nx-logo-copy small { color: #c4b5a2; }
+.iren-admin-sidebar nav a { color: #d8c9b5; }
+.iren-admin-sidebar nav a:hover { background: #35271b; color: #fffaf0; }
+.iren-admin-sidebar nav a.active { background: var(--iren-gold); color: #1c1815; }
+.iren-admin-sidebar-bottom { border-color: #45362a; }
+.iren-admin-sidebar-bottom a, .iren-admin-sidebar-bottom button { color: #c4b5a2; }
+.iren-admin-sidebar-bottom a:hover, .iren-admin-sidebar-bottom button:hover { color: #fffaf0; }
+.iren-admin-content { background: var(--admin-bg); }
+.iren-admin-topbar { border-color: var(--admin-border); background: var(--admin-surface); color: var(--admin-text); }
+.iren-admin-topbar>div:first-child span, .iren-admin-topbar>div:last-child>span:last-child { color: var(--admin-muted); }
+.iren-admin-topbar>div:first-child { flex-direction: row; align-items: center; gap: 10px; }
+.iren-admin-topbar>div:first-child strong { color: var(--admin-text); }
+.iren-admin-topbar-title>div { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.iren-admin-menu-toggle, .iren-admin-sidebar-backdrop { display: none; }
+.iren-admin-theme-toggle { display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-soft); color: var(--admin-text); }
+.iren-admin-theme-toggle:hover { border-color: var(--iren-gold); color: var(--admin-gold-text); }
+.iren-admin-topbar-actions { display: flex; align-items: center; gap: 10px; }
+.iren-admin-user { color: var(--admin-muted); font-size: .68rem; }
+
+/* Headings, cards, tables and forms. */
+.iren-admin-page-heading h1, .iren-admin-panel h2, .iren-admin-list strong, .iren-admin-stats strong { color: var(--admin-text); }
+.iren-admin-page-heading p, .iren-admin-stats span, .iren-admin-panel th, .iren-admin-list small, .iren-admin-panel td>small, .iren-admin-panel small, .iren-admin-panel p, .iren-admin-form-note { color: var(--admin-muted); }
+.iren-admin-page-heading .iren-eyebrow, .iren-admin-panel .iren-eyebrow, .iren-admin-stats a, .iren-admin-panel .iren-text-link, .iren-admin-login .iren-text-link { color: var(--admin-gold-text); }
+.iren-admin-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.iren-admin-stats>div, .iren-admin-panel { border: 1px solid var(--admin-border); border-radius: 20px; background: var(--admin-surface); color: var(--admin-text); box-shadow: 0 7px 22px rgba(65, 45, 25, .05); }
+.iren-admin-stats>div { padding: 20px; transition: transform .18s ease, border-color .18s ease; }
+.iren-admin-stats>div:hover { transform: translateY(-2px); border-color: var(--iren-gold); }
+.iren-admin-stats strong { font-size: 2rem; }
+.iren-admin-attention { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--admin-border); border-radius: 16px; background: var(--admin-soft); color: var(--admin-text); }
+.iren-admin-attention>svg { flex-shrink: 0; color: var(--admin-gold-text); }
+.iren-admin-attention>div { display: flex; flex: 1; flex-direction: column; gap: 2px; }
+.iren-admin-attention strong { color: var(--admin-text); font-size: .78rem; }
+.iren-admin-attention span { color: var(--admin-muted); font-size: .66rem; }
+.iren-admin-attention>a { color: var(--admin-gold-text); font-size: .68rem; font-weight: 700; white-space: nowrap; }
+.iren-admin-stats>.iren-admin-stat { display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-rows: auto auto auto; column-gap: 12px; align-items: center; justify-items: start; text-align: right; }
+.iren-admin-stats .iren-admin-stat-icon { display: grid; grid-row: 1 / 3; grid-column: 1; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: var(--iren-gold-soft); color: var(--admin-gold-text); }
+.iren-admin-stat>span:not(.iren-admin-stat-icon) { grid-row: 1; grid-column: 2; }
+.iren-admin-stat>strong { grid-row: 2; grid-column: 2; }
+.iren-admin-stat>a, .iren-admin-stat>span:last-child:not(.iren-admin-stat-icon) { grid-row: 3; grid-column: 2; }
+.iren-admin-panel { padding: 24px; }
+.iren-admin-panel table { color: var(--admin-text); }
+.iren-admin-panel th { background: var(--admin-soft); color: var(--admin-muted); }
+.iren-admin-panel td { border-color: var(--admin-border); }
+.iren-admin-panel tbody tr:hover { background: var(--admin-row-hover); }
+.iren-admin-list>div { border-color: var(--admin-border); }
+.iren-admin-list em { background: var(--admin-soft); color: var(--admin-muted); }
+.iren-admin-shortcuts a { border-color: var(--admin-border); border-radius: 12px; background: var(--admin-surface); color: var(--admin-text); }
+.iren-admin-shortcuts a:hover { border-color: var(--iren-gold); background: var(--admin-soft); color: var(--admin-gold-text); }
+.iren-admin-panel select, .iren-admin-panel input, .iren-admin-panel textarea, .iren-admin-login input { border-color: var(--admin-border); background: var(--admin-input); color: var(--admin-text); }
+.iren-admin-panel select option { background: var(--admin-surface); color: var(--admin-text); }
+.iren-admin-panel input::placeholder, .iren-admin-panel textarea::placeholder, .iren-admin-login input::placeholder { color: var(--admin-muted); }
+.iren-admin-panel input:focus, .iren-admin-panel select:focus, .iren-admin-panel textarea:focus, .iren-admin-login input:focus { border-color: var(--iren-gold); box-shadow: 0 0 0 3px var(--iren-gold-soft); }
+.iren-demo-badge, .iren-admin-count { border-color: var(--admin-border); background: var(--admin-soft); color: var(--admin-muted); }
+.iren-demo-warning { border-color: var(--admin-border); background: var(--admin-soft); color: var(--admin-muted); }
+.iren-form-error { border-color: var(--admin-danger-border); background: var(--admin-danger-soft); color: var(--admin-danger-text); }
+.iren-color-manager { border-color: var(--admin-border); background: var(--admin-soft); }
+.iren-color-chip { border-color: var(--admin-border); background: var(--admin-surface); color: var(--admin-text); }
+.iren-color-chip>button { background: var(--admin-soft); color: var(--admin-muted); }
+.iren-color-sampling-note { color: var(--admin-gold-text); }
+
+/* Buttons have explicit foreground/background pairs in both themes. */
+.iren-admin-shell .iren-button, .iren-admin-login .iren-button { border-color: var(--admin-button-bg); border-radius: 12px; background: var(--admin-button-bg); color: var(--admin-button-text); }
+.iren-admin-shell .iren-button:hover, .iren-admin-login .iren-button:hover { border-color: var(--iren-gold); background: var(--iren-gold); color: #1c1815; }
+.iren-admin-shell .iren-button-danger, .iren-admin-login .iren-button-danger { border-color: var(--admin-danger-border); background: var(--admin-danger-soft); color: var(--admin-danger-text); }
+.iren-admin-shell .iren-button-danger:hover, .iren-admin-login .iren-button-danger:hover { border-color: var(--admin-danger-text); background: var(--admin-danger-text); color: #fff; }
+:root[data-theme='dark'] .iren-admin-shell .iren-button-danger:hover, :root[data-theme='dark'] .iren-admin-login .iren-button-danger:hover { color: #1c1815; }
+.iren-admin-shell .iren-button-small, .iren-admin-login .iren-button-small { min-height: 36px; padding: 6px 12px; font-size: .72rem; }
+.iren-admin-shell .iren-text-link, .iren-admin-login .iren-text-link { color: var(--admin-gold-text); font-weight: 700; }
+
+/* Status badges always use a dark-mode-safe background/foreground pair. */
+.iren-status { background: var(--admin-soft); color: var(--admin-text); }
+.iren-status.approved, .iren-status.processing, .iren-status.completed { background: #e5f3e8; color: #276b35; }
+.iren-status.pending, .iren-status.payment_review, .iren-status.reviewing, .iren-status.awaiting_payment, .iren-status.open { background: #f7eed9; color: #6f4e1d; }
+.iren-status.rejected, .iren-status.cancelled { background: #f8e7e7; color: #963b3b; }
+:root[data-theme='dark'] .iren-status { background: #30251b; color: #f7efe2; }
+:root[data-theme='dark'] .iren-status.approved, :root[data-theme='dark'] .iren-status.processing, :root[data-theme='dark'] .iren-status.completed { background: #2d3a2a; color: #b9e6c0; }
+:root[data-theme='dark'] .iren-status.pending, :root[data-theme='dark'] .iren-status.payment_review, :root[data-theme='dark'] .iren-status.reviewing, :root[data-theme='dark'] .iren-status.awaiting_payment, :root[data-theme='dark'] .iren-status.open { background: #3a2b1b; color: #f0c98a; }
+:root[data-theme='dark'] .iren-status.rejected, :root[data-theme='dark'] .iren-status.cancelled { background: #3a2526; color: #ffb4b4; }
+
+/* Support conversation: active tickets and manager bubbles must not stay cream in dark mode. */
+.iren-admin-ticket-list>button.active { border-color: var(--iren-gold); background: var(--iren-gold-soft); color: var(--admin-text); }
+.iren-admin-ticket-list>button.active small, .iren-admin-ticket-list>button small { color: var(--admin-muted); }
+.is-support .iren-admin-message-bubble { border-color: var(--iren-gold); background: var(--iren-gold-soft); }
+.iren-admin-message-bubble p { color: var(--admin-text); }
+.iren-admin-message-bubble time, .iren-admin-messages>div>span { color: var(--admin-muted); }
+.iren-admin-attach label { border-color: var(--admin-border); background: var(--admin-soft); color: var(--admin-muted); }
+
+/* New panel workflows: search, filters, details and responsive drawer. */
+.iren-admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.iren-admin-search { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 220px; min-height: 44px; padding: 0 12px; border: 1px solid var(--admin-border); border-radius: 13px; background: var(--admin-input); color: var(--admin-muted); }
+.iren-admin-search input { flex: 1; min-width: 0; min-height: 42px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--admin-text); }
+.iren-admin-search input::placeholder { color: var(--admin-muted); }
+.iren-admin-toolbar select { min-height: 44px; padding: 7px 11px; border: 1px solid var(--admin-border); border-radius: 13px; background: var(--admin-input); color: var(--admin-text); }
+.iren-admin-results-count { color: var(--admin-muted); font-size: .68rem; white-space: nowrap; }
+.iren-admin-filters button.active span { background: var(--admin-button-bg); color: var(--admin-button-text); }
+.iren-admin-table-empty { padding: 30px 12px; color: var(--admin-muted); text-align: center; }
+.iren-admin-order-modal { width: min(760px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; border: 1px solid var(--admin-border); border-radius: 22px; background: var(--admin-surface); color: var(--admin-text); box-shadow: var(--nx-shadow); }
+.iren-admin-order-modal>header, .iren-admin-order-modal>footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; }
+.iren-admin-order-modal>header { border-bottom: 1px solid var(--admin-border); }
+.iren-admin-order-modal>header h2 { margin: 0; }
+.iren-admin-order-modal>header button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--admin-border); border-radius: 11px; background: var(--admin-soft); color: var(--admin-text); }
+.iren-admin-order-body { display: grid; gap: 16px; padding: 18px; }
+.iren-admin-order-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.iren-admin-order-meta>div { padding: 11px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-soft); }
+.iren-admin-order-meta small { display: block; color: var(--admin-muted); }
+.iren-admin-order-meta strong { color: var(--admin-text); }
+.iren-admin-order-items { display: grid; gap: 8px; }
+.iren-admin-order-items>div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--admin-border); }
+.iren-admin-order-items>div>span { display: flex; flex-direction: column; gap: 2px; }
+.iren-admin-order-items small { display: block; color: var(--admin-muted); }
+.iren-admin-order-items b { white-space: nowrap; }
+.iren-admin-order-body h3 { margin: 0 0 8px; color: var(--admin-text); font-size: .82rem; }
+.iren-admin-order-body p { color: var(--admin-muted); }
+.iren-admin-order-modal>footer { border-top: 1px solid var(--admin-border); }
+
+@media (max-width: 900px) {
+  .iren-admin-shell { display: block; }
+  .iren-admin-sidebar { position: fixed; z-index: 120; top: 0; bottom: 0; right: 0; width: min(290px, 85vw); transform: translateX(100%); transition: transform .22s ease; }
+  .iren-admin-shell.menu-open .iren-admin-sidebar { transform: translateX(0); }
+  .iren-admin-sidebar-backdrop { position: fixed; z-index: 110; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: rgba(20, 14, 10, .55); }
+  .iren-admin-menu-toggle { display: inline-grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; padding: 0; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-soft); color: var(--admin-text); }
+  .iren-admin-content { width: 100%; margin-right: 0; }
+  .iren-admin-sidebar-bottom { display: flex; }
+  .iren-admin-topbar { height: 64px; padding-inline: 16px; }
+  .iren-admin-main { padding: 22px 16px; }
+  .iren-admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .iren-admin-dashboard-grid, .iren-admin-two-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .iren-admin-sidebar { width: min(290px, 88vw); }
+  .iren-admin-brand { display: block; padding: 20px; }
+  .iren-admin-sidebar nav { flex-direction: column; overflow-y: auto; padding: 14px 12px; }
+  .iren-admin-sidebar nav a { padding: 11px 13px; white-space: normal; }
+  .iren-admin-sidebar-bottom { display: flex; }
+  .iren-admin-topbar { height: 58px; padding-inline: 10px; }
+  .iren-admin-topbar-actions { gap: 6px; }
+  .iren-admin-topbar-actions .iren-demo-badge, .iren-admin-user { display: none; }
+  .iren-admin-main { padding: 16px 10px; }
+  .iren-admin-page-heading { align-items: flex-start; flex-direction: column; }
+  .iren-admin-attention { align-items: flex-start; flex-wrap: wrap; }
+  .iren-admin-attention>a { width: 100%; }
+  .iren-admin-panel { padding: 16px 12px; }
+  .iren-admin-toolbar { align-items: stretch; flex-direction: column; }
+  .iren-admin-search { width: 100%; min-width: 0; }
+  .iren-admin-toolbar select { width: 100%; }
+  .iren-admin-order-meta { grid-template-columns: 1fr; }
+  .iren-admin-order-modal>footer { align-items: flex-start; flex-direction: column; }
+}
