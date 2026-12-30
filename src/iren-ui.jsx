@@ -3,12 +3,13 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Headphones, Home, Mail, Menu, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
 import { formatIrenPrice, useIren } from './iren-store.jsx';
 import { irenColorPalette } from './iren-data.js';
+import { irenAsset, safeIrenExternalUrl } from './iren-woo-api.js';
 
 export function IrenLogo({ gold = false, footer = false }) {
   const { settings, theme } = useIren();
-  const src = theme === 'dark'
+  const src = irenAsset(theme === 'dark'
     ? '/images/iren-belt-logo-dark.png'
-    : settings.logoImage || '/images/iren-belt-logo-emblem.png';
+    : settings.logoImage || '/images/iren-belt-logo-emblem.png');
   return <Link to="/" className={`iren-logo nx-logo ${footer ? 'nx-logo-footer' : ''}`} aria-label={settings.tagline}>
     <span className="nx-logo-mark"><img src={src} alt="" /></span>
     <span className="nx-logo-copy"><b>{settings.siteName}</b><small>{settings.tagline}</small></span>
@@ -71,7 +72,7 @@ export function IrenFooter() {
   return <footer className="nx-footer" id="contact"><div className="nx-container nx-footer-grid">
     <div className="nx-footer-brand"><IrenLogo gold footer /><p>{settings.footerText}</p><span className="nx-footer-note">کیفیت، جزئیات و استایل؛ سه اصل ایرن.</span></div>
     <div><h2>دسترسی سریع</h2><ul className="nx-footer-links"><li><Link to="/shop">فروشگاه</Link></li><li><Link to="/register?type=colleague">همکاری عمده</Link></li><li><Link to="/my-account">حساب کاربری</Link></li><li><Link to="/cart">سبد خرید</Link></li><li><Link to="/support">پشتیبانی آنلاین و تیکت</Link></li></ul></div>
-    <div><h2>ارتباط با ایرن</h2><ul className="nx-footer-contact">{settings.phone && <li><Phone size={15} /><a href={`tel:${settings.phone}`} dir="ltr">{settings.phone}</a></li>}{settings.email && <li><Mail size={15} /><a href={`mailto:${settings.email}`} dir="ltr">{settings.email}</a></li>}{settings.address && <li>{settings.address}</li>}{!settings.phone && !settings.email && !settings.address && <li>برای هماهنگی سفارش و همکاری با ایرن در ارتباط باشید.</li>}</ul><div className="nx-footer-social">{settings.instagram && <a href={settings.instagram} target="_blank" rel="noreferrer">اینستاگرام</a>}{settings.telegram && <a href={settings.telegram} target="_blank" rel="noreferrer">تلگرام</a>}{settings.rubika && <a href={settings.rubika} target="_blank" rel="noreferrer">روبیکا</a>}<Link to="/support"><MessageCircle size={13} /> چت داخل سایت</Link><Link to="/register?type=colleague">درخواست همکاری</Link></div></div>
+    <div><h2>ارتباط با ایرن</h2><ul className="nx-footer-contact">{settings.phone && <li><Phone size={15} /><a href={`tel:${settings.phone}`} dir="ltr">{settings.phone}</a></li>}{settings.email && <li><Mail size={15} /><a href={`mailto:${settings.email}`} dir="ltr">{settings.email}</a></li>}{settings.address && <li>{settings.address}</li>}{!settings.phone && !settings.email && !settings.address && <li>برای هماهنگی سفارش و همکاری با ایرن در ارتباط باشید.</li>}</ul><div className="nx-footer-social">{safeIrenExternalUrl(settings.instagram) && <a href={safeIrenExternalUrl(settings.instagram)} target="_blank" rel="noreferrer">اینستاگرام</a>}{safeIrenExternalUrl(settings.telegram) && <a href={safeIrenExternalUrl(settings.telegram)} target="_blank" rel="noreferrer">تلگرام</a>}{safeIrenExternalUrl(settings.rubika) && <a href={safeIrenExternalUrl(settings.rubika)} target="_blank" rel="noreferrer">روبیکا</a>}<Link to="/support"><MessageCircle size={13} /> چت داخل سایت</Link><Link to="/register?type=colleague">درخواست همکاری</Link></div></div>
   </div><div className="nx-container nx-footer-bottom"><span>© ۱۴۰۵ {settings.siteName} — تمامی حقوق محفوظ است.</span><span>{settings.tagline}</span></div></footer>;
 }
 
@@ -83,7 +84,7 @@ export function IrenProductCard({ product }) {
   const variable = (product.variations || []).length > 0;
   const hasOptions = variable || (product.colors || []).length > 0;
   const hasWholesale = isWholesale && wholesalePrice > 0 && wholesalePrice !== retailPrice;
-  const inStock = product.inStock !== false;
+  const inStock = product.inStock !== false && product.stockQuantity !== 0;
   return <article className="nx-product-card">
     <Link to={`/product/${product.slug}`} className="nx-product-media"><img src={product.image} alt={product.name} loading="lazy" />{product.badge && <span className="nx-badge">{product.badge}</span>}{!inStock && <span className="nx-badge nx-badge-muted">ناموجود</span>}</Link>
     <div className="nx-product-body"><div className="nx-product-meta"><span>{product.categories?.[0] || 'ایرن'}</span><small dir="ltr">{product.code}</small></div><h3><Link to={`/product/${product.slug}`}>{product.name}</Link></h3>

@@ -46,7 +46,7 @@ function PaymentStatus({ status }) {
 
 export default function PaymentPage() {
   const { orderId } = useParams();
-  const { orders, payments, paymentSettings, submitPaymentReceipt, notify } = useIren();
+  const { orders, payments, paymentSettings, submitPaymentReceipt, notify, wooMode, wooCheckoutUrl, wooConfig } = useIren();
   const order = orders.find((entry) => entry.id === orderId);
   const orderPayments = payments.filter((entry) => entry.orderId === orderId);
   const latest = orderPayments[0];
@@ -69,6 +69,11 @@ export default function PaymentPage() {
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
   }, [order?.id, order?.paymentExpiresAt]);
+
+  if (wooMode) {
+    const checkoutUrl = wooCheckoutUrl || `${wooConfig?.homeUrl || '/'}checkout/`;
+    return <div className="nx-container nx-page"><div className="nx-empty"><span className="nx-empty-icon"><ShieldCheck size={25} /></span><h2>پرداخت کارت‌به‌کارت غیرفعال است</h2><p>در حالت WooCommerce فقط درگاه‌های فعال همان پاسخ سبد استفاده می‌شوند. برای پرداخت، از تسویه WooCommerce یا حساب کاربری خود ادامه دهید.</p><a className="nx-button nx-button-dark" href={checkoutUrl}>رفتن به تسویه WooCommerce</a> <Link className="nx-button nx-button-soft" to="/my-account">حساب من</Link></div></div>;
+  }
 
   if (!order) return <div className="nx-container nx-page"><div className="nx-empty"><span className="nx-empty-icon"><CreditCard size={25} /></span><h2>سفارش موردنظر یافت نشد</h2><p>از حساب خود سفارش را انتخاب کنید یا به فروشگاه برگردید.</p><Link className="nx-button nx-button-dark" to="/my-account">حساب من</Link></div></div>;
 
