@@ -5,14 +5,14 @@
 # does not serve the storefront bundle itself — that stays on the host.
 #
 # Deploy from the repository root:
-#   npx wrangler deploy --config cloudflare/wrangler.toml
+#   npx wrangler deploy
 #
 # Cloudflare Workers Builds (GitHub integration): set the deploy command to
-#   npx wrangler deploy --config cloudflare/wrangler.toml
+#   npx wrangler deploy
 # and leave the build command empty, because this Worker has no build step.
 
 name = "iren-belt"
-main = "iren-store-worker.js"
+main = "cloudflare/iren-store-worker.js"
 compatibility_date = "2024-11-11"
 
 # The Worker forwards to the WordPress origin and keeps the client IP.

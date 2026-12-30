@@ -238,9 +238,9 @@ group('Routing');
   check('the worker keeps the session cookie', /set-cookie/i.test(worker));
   check('the worker forwards the client IP', /x-forwarded-for/i.test(worker));
 
-  const wrangler = read('cloudflare/wrangler.toml');
+  const wrangler = read('wrangler.toml');
   check('the worker has a Wrangler configuration', /name\s*=\s*"iren-belt"/.test(wrangler));
-  check('the Wrangler configuration points at the worker', /main\s*=\s*"iren-store-worker\.js"/.test(wrangler));
+  check('the Wrangler configuration points at the worker', /main\s*=\s*"cloudflare\/iren-store-worker\.js"/.test(wrangler));
   check('the origin host is configurable', /ORIGIN_HOST/.test(wrangler) && /env\?\.ORIGIN_HOST/.test(worker));
 }
 

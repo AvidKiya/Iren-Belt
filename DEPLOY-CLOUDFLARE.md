@@ -103,7 +103,18 @@ define('ADMIN_COOKIE_PATH', '/');
 
 ### نمونهٔ Worker برای نگاشت مسیر (جایگزین Origin Rules)
 
-اگر Origin Rules در پلن شما نیست یا به کنترل بیشتری نیاز دارید، این Worker را در `Workers & Pages → Workers` بسازید و به دامنهٔ نهایی وصل کنید:
+اگر Origin Rules در پلن شما نیست یا به کنترل بیشتری نیاز دارید، این Worker را در `Workers & Pages → Workers` بسازید و به دامنهٔ نهایی وصل کنید.
+
+یا همان Worker را از ریشهٔ مخزن منتشر کنید؛ فایل `wrangler.toml` نام Worker
+(`iren-belt`)، مسیر اسکریپت و مبدأ هاست را مشخص کرده است:
+
+```bash
+npx wrangler deploy
+```
+
+در Cloudflare Workers Builds (اتصال GitHub) فرمان deploy را روی `npx wrangler deploy`
+بگذارید و فرمان build را خالی بگذارید؛ این Worker مرحلهٔ build ندارد. برای تغییر
+هاست مبدأ فقط `ORIGIN_HOST` را در `wrangler.toml` عوض کنید.
 
 ```js
 export default {
