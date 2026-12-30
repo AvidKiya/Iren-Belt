@@ -1,0 +1,50 @@
+name: Release assets
+
+# The release packages live in the repository (release/*.zip). This workflow
+# attaches them to a GitHub release so they can be downloaded directly.
+#
+# It runs automatically when a release is published and can also be started
+# manually for an existing tag:
+#   gh workflow run release-assets.yml -f tag=v2.0.0
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to attach the packages to'
+        required: true
+        default: 'v2.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Attach the release packages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          for file in \
+            release/iren-belt-storefront.zip \
+            release/iren-belt-wordpress-install.zip \
+            release/iren-belt-wordpress-files.zip \
+            release/iren-belt-theme.zip \
+            release/iren-belt-wholesale.zip
+          do
+            if [ -f "$file" ]; then
+              gh release upload "$TAG" "$file" --clobber --repo "$GITHUB_REPOSITORY"
+              echo "attached $file to $TAG"
+            else
+              echo "skipped $file (not in this checkout)"
+            fi
+          done
