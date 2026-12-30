@@ -7,3 +7,5 @@ image-search/
 __pycache__/
 *.py[cod]
 *.zip
+# Installers are tracked intentionally for direct GitHub downloads.
+!release/*.zip
