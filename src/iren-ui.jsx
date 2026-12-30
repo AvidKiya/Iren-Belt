@@ -4,6 +4,7 @@ import { ArrowLeft, Headphones, Home, Mail, Menu, MessageCircle, Moon, Phone, Se
 import { formatIrenPrice, useIren } from './iren-store.jsx';
 import { irenColorPalette } from './iren-data.js';
 import { irenAsset, safeIrenExternalUrl } from './iren-woo-api.js';
+import { IrenPicture } from './iren-picture.jsx';
 
 export function IrenLogo({ gold = false, footer = false }) {
   const { settings, theme } = useIren();
@@ -11,7 +12,7 @@ export function IrenLogo({ gold = false, footer = false }) {
     ? '/images/iren-belt-logo-dark.png'
     : settings.logoImage || '/images/iren-belt-logo-emblem.png');
   return <Link to="/" className={`iren-logo nx-logo ${footer ? 'nx-logo-footer' : ''}`} aria-label={settings.tagline}>
-    <span className="nx-logo-mark"><img src={src} alt="" /></span>
+    <span className="nx-logo-mark"><IrenPicture src={src} alt="" width="768" height="512" /></span>
     <span className="nx-logo-copy"><b>{settings.siteName}</b><small>{settings.tagline}</small></span>
   </Link>;
 }
@@ -36,6 +37,7 @@ export function IrenHeader() {
     ? <Link key={to} to={to} onClick={() => setMenuOpen(false)}>{label}</Link>
     : <NavLink key={to} to={to} end={to === '/'} onClick={() => setMenuOpen(false)}>{label}</NavLink>;
   return <>
+    <a className="nx-skip-link" href="#iren-main">رفتن به محتوای اصلی</a>
     <header className="nx-header">
       <div className="nx-announcement"><div className="nx-container nx-announcement-inner"><span>{settings.announcement}</span><Link to="/register?type=colleague">همکاری با ایرن <ArrowLeft size={14} /></Link></div></div>
       <div className="nx-container nx-nav">
@@ -86,7 +88,7 @@ export function IrenProductCard({ product }) {
   const hasWholesale = isWholesale && wholesalePrice > 0 && wholesalePrice !== retailPrice;
   const inStock = product.inStock !== false && product.stockQuantity !== 0;
   return <article className="nx-product-card">
-    <Link to={`/product/${product.slug}`} className="nx-product-media"><img src={product.image} alt={product.name} loading="lazy" />{product.badge && <span className="nx-badge">{product.badge}</span>}{!inStock && <span className="nx-badge nx-badge-muted">ناموجود</span>}</Link>
+    <Link to={`/product/${product.slug}`} className="nx-product-media"><IrenPicture src={product.image} alt={product.name} loading="lazy" decoding="async" width="600" height="800" />{product.badge && <span className="nx-badge">{product.badge}</span>}{!inStock && <span className="nx-badge nx-badge-muted">ناموجود</span>}</Link>
     <div className="nx-product-body"><div className="nx-product-meta"><span>{product.categories?.[0] || 'ایرن'}</span><small dir="ltr">{product.code}</small></div><h3><Link to={`/product/${product.slug}`}>{product.name}</Link></h3>
       <div className="nx-swatches" aria-label={`رنگ‌های موجود: ${(product.colors || []).join('، ')}`}>{(product.colors || []).map((color) => <span key={color} className="nx-swatch" style={{ '--swatch-color': irenColorPalette[color] || (color.startsWith('#') ? color : '#a8a8a8') }} title={color} aria-label={color} />)}<small>{(product.colors || []).length} رنگ</small></div>
       <div className="nx-product-bottom"><div className="nx-price"><strong>{formatIrenPrice(price)}</strong>{isWholesale && <small>قیمت عمده</small>}{hasWholesale && <span className="nx-retail-price">تکی: {formatIrenPrice(retailPrice)}</span>}</div>{hasOptions ? <Link className="nx-button nx-button-dark nx-button-small" to={`/product/${product.slug}`}>انتخاب گزینه <ArrowLeft size={15} /></Link> : <button className="nx-button nx-button-dark nx-button-small" disabled={!inStock} onClick={() => addToCart(product)}>{inStock ? 'افزودن به سبد' : 'ناموجود'}</button>}</div>
@@ -98,8 +100,9 @@ export function IrenProductGrid({ items }) {
   return <div className="nx-product-grid">{items.map((product) => <IrenProductCard key={product.id} product={product} />)}</div>;
 }
 
-export function IrenEmpty({ title = 'چیزی یافت نشد', text = '', action = true }) {
-  return <div className="nx-empty"><span className="nx-empty-icon"><Search size={25} /></span><h2>{title}</h2>{text && <p>{text}</p>}{action && <Link className="nx-button nx-button-dark" to="/shop">بازگشت به فروشگاه</Link>}</div>;
+export function IrenEmpty({ title = 'چیزی یافت نشد', text = '', action = true, heading = 'h2' }) {
+  const Heading = heading;
+  return <div className="nx-empty"><span className="nx-empty-icon"><Search size={25} /></span><Heading>{title}</Heading>{text && <p>{text}</p>}{action && <Link className="nx-button nx-button-dark" to="/shop">بازگشت به فروشگاه</Link>}</div>;
 }
 
 export function IrenToast() {

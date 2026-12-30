@@ -154,7 +154,13 @@ export default {
 </IfModule>
 ```
 
-۲. در `iren-store/index.html` قبل از اسکریپت module این تنظیم را بگذارید و `siteUrl` را با دامنهٔ نهایی جایگزین کنید:
+۲. بیلد را با base مطلق بگیرید تا مسیر دارایی‌ها در آدرس‌های تمیز عمیق (مثل `/product/classic-brown`) پیدا شوند:
+
+```bash
+npm run build:root   # به‌جای npm run build
+```
+
+۳. در `iren-store/index.html` قبل از اسکریپت module این تنظیم را بگذارید و `siteUrl` را با دامنهٔ نهایی جایگزین کنید:
 
 ```html
 <script>
@@ -164,6 +170,8 @@ export default {
   });
 </script>
 ```
+
+> اگر اپ در پوشهٔ زیر‌فولدری وردپرس می‌ماند و `router: 'browser'` را فعال نمی‌کنید، از بیلد پیش‌فرض (`npm run build`) و hash router استفاده کنید. قانون `.htaccess` لینک‌های تمیز را به فرم hash تبدیل می‌کند تا بازدیدکننده به صفحهٔ درست برسد.
 
 ۳. در Cloudflare، `example.com/iren-store/shop` باید به همان origin و مسیر برسد (قاعدهٔ مسیر بخش ۱ این را پوشش می‌دهد).
 

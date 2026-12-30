@@ -1,0 +1,104 @@
+# Iren Belt storefront — Apache/LiteSpeed configuration (HostIran cPanel)
+#
+# Upload this file to the app folder (for example /~kiyaco24/iren-store/)
+# next to index.html. It only affects requests inside that folder, so the
+# WordPress rules in the parent directory keep working untouched.
+#
+# If your host runs nginx instead, use the equivalent snippet in
+# DEPLOY-WOOCOMMERCE.md instead of this file.
+
+# ---------------------------------------------------------------- character set
+AddDefaultCharset UTF-8
+
+# ------------------------------------------------------------------- compression
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml
+  AddOutputFilterByType DEFLATE application/javascript application/x-javascript
+  AddOutputFilterByType DEFLATE application/json application/xml
+  AddOutputFilterByType DEFLATE image/svg+xml application/manifest+json
+</IfModule>
+
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/css text/xml
+  AddOutputFilterByType BROTLI_COMPRESS application/javascript application/json
+  AddOutputFilterByType BROTLI_COMPRESS image/svg+xml application/manifest+json
+</IfModule>
+
+# ------------------------------------------------------------------ MIME types
+<IfModule mod_mime.c>
+  AddType font/woff2 .woff2
+  AddType font/woff .woff
+  AddType image/webp .webp
+  AddType image/avif .avif
+  AddType application/manifest+json .webmanifest
+  AddType text/css .css
+  AddType application/javascript .js
+</IfModule>
+
+# ----------------------------------------------------------------- cache policy
+<IfModule mod_expires.c>
+  ExpiresActive On
+
+  # Vite emits content-hashed file names, so they can be cached forever.
+  ExpiresDefault "access plus 1 year"
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/xml "access plus 1 hour"
+  ExpiresByType text/xml "access plus 1 hour"
+
+  # index.html must never be cached, otherwise a release is not visible at once.
+  <FilesMatch "index\.html$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+
+  # The self-hosted Vazirmatn subsets are versioned by file name.
+  <FilesMatch "\.woff2$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  <FilesMatch "\.(?:jpg|jpeg|png|webp|avif|svg|ico)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
+
+# --------------------------------------------------------------- security rules
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(self), camera=(), interest-cohort=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # Remove the version banner; it leaks the host software.
+  Header unset X-Powered-By
+</IfModule>
+
+# Never expose dotfiles, source maps or the release notes.
+<FilesMatch "(^\.|~$|\.map$|README|\.zip$)">
+  Require all denied
+</FilesMatch>
+
+# ------------------------------------------------------- single page application
+# The storefront defaults to the hash router, so a clean link such as
+# /product/classic-brown is folded into the hash form before the page is
+# served. That keeps the bundles loading from this folder and gives the
+# visitor the page they were linked to.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Real files and directories are served as they are.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Clean storefront links become hash links (relative, so the install folder
+  # is kept). The JavaScript fallback in index.html covers hosts that do not
+  # run these rules.
+  RewriteRule ^(shop|product|cart|checkout|support|login|register|my-account|colleague-request|payment|admin)(/.*)?$ ./#/$1$2 [R=302,L]
+
+  # Everything else inside the app folder resolves to the React entry point.
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# Never list the folder contents.
+Options -Indexes

@@ -105,7 +105,7 @@
 .iren-admin-theme-toggle { display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-soft); color: var(--admin-text); }
 .iren-admin-theme-toggle:hover { border-color: var(--iren-gold); color: var(--admin-gold-text); }
 .iren-admin-topbar-actions { display: flex; align-items: center; gap: 10px; }
-.iren-admin-user { color: var(--admin-muted); font-size: .68rem; }
+.iren-admin-user { color: var(--admin-muted); font-size: var(--nx-text-xs); }
 
 /* Headings, cards, tables and forms. */
 .iren-admin-page-heading h1, .iren-admin-panel h2, .iren-admin-list strong, .iren-admin-stats strong { color: var(--admin-text); }
@@ -120,8 +120,8 @@
 .iren-admin-attention>svg { flex-shrink: 0; color: var(--admin-gold-text); }
 .iren-admin-attention>div { display: flex; flex: 1; flex-direction: column; gap: 2px; }
 .iren-admin-attention strong { color: var(--admin-text); font-size: .78rem; }
-.iren-admin-attention span { color: var(--admin-muted); font-size: .66rem; }
-.iren-admin-attention>a { color: var(--admin-gold-text); font-size: .68rem; font-weight: 700; white-space: nowrap; }
+.iren-admin-attention span { color: var(--admin-muted); font-size: .79rem; }
+.iren-admin-attention>a { color: var(--admin-gold-text); font-size: var(--nx-text-xs); font-weight: 700; white-space: nowrap; }
 .iren-admin-stats>.iren-admin-stat { display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-rows: auto auto auto; column-gap: 12px; align-items: center; justify-items: start; text-align: right; }
 .iren-admin-stats .iren-admin-stat-icon { display: grid; grid-row: 1 / 3; grid-column: 1; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: var(--iren-gold-soft); color: var(--admin-gold-text); }
 .iren-admin-stat>span:not(.iren-admin-stat-icon) { grid-row: 1; grid-column: 2; }
@@ -154,7 +154,7 @@
 .iren-admin-shell .iren-button-danger, .iren-admin-login .iren-button-danger { border-color: var(--admin-danger-border); background: var(--admin-danger-soft); color: var(--admin-danger-text); }
 .iren-admin-shell .iren-button-danger:hover, .iren-admin-login .iren-button-danger:hover { border-color: var(--admin-danger-text); background: var(--admin-danger-text); color: #fff; }
 :root[data-theme='dark'] .iren-admin-shell .iren-button-danger:hover, :root[data-theme='dark'] .iren-admin-login .iren-button-danger:hover { color: #1c1815; }
-.iren-admin-shell .iren-button-small, .iren-admin-login .iren-button-small { min-height: 36px; padding: 6px 12px; font-size: .72rem; }
+.iren-admin-shell .iren-button-small, .iren-admin-login .iren-button-small { min-height: 36px; padding: 6px 12px; font-size: var(--nx-text-sm); }
 .iren-admin-shell .iren-text-link, .iren-admin-login .iren-text-link { color: var(--admin-gold-text); font-weight: 700; }
 
 /* Status badges always use a dark-mode-safe background/foreground pair. */
@@ -181,7 +181,7 @@
 .iren-admin-search input { flex: 1; min-width: 0; min-height: 42px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--admin-text); }
 .iren-admin-search input::placeholder { color: var(--admin-muted); }
 .iren-admin-toolbar select { min-height: 44px; padding: 7px 11px; border: 1px solid var(--admin-border); border-radius: 13px; background: var(--admin-input); color: var(--admin-text); }
-.iren-admin-results-count { color: var(--admin-muted); font-size: .68rem; white-space: nowrap; }
+.iren-admin-results-count { color: var(--admin-muted); font-size: var(--nx-text-xs); white-space: nowrap; }
 .iren-admin-filters button.active span { background: var(--admin-button-bg); color: var(--admin-button-text); }
 .iren-admin-table-empty { padding: 30px 12px; color: var(--admin-muted); text-align: center; }
 .iren-admin-order-modal { width: min(760px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; border: 1px solid var(--admin-border); border-radius: 22px; background: var(--admin-surface); color: var(--admin-text); box-shadow: var(--nx-shadow); }
@@ -237,6 +237,6 @@
   .iren-admin-order-modal>footer { align-items: flex-start; flex-direction: column; }
 }
 
-.iren-woo-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 12px; padding: 10px 14px; border: 1px solid var(--iren-border, #e5dccb); border-radius: 12px; background: var(--iren-surface, #fff); color: var(--iren-text, #292622); font-size: .75rem; }
+.iren-woo-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 12px; padding: 10px 14px; border: 1px solid var(--iren-border, #e5dccb); border-radius: 12px; background: var(--iren-surface, #fff); color: var(--iren-text, #292622); font-size: .85rem; }
 .iren-woo-notice button { flex-shrink: 0; padding: 6px 10px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
 @media (max-width: 600px) { .iren-woo-notice { align-items: flex-start; flex-direction: column; } }

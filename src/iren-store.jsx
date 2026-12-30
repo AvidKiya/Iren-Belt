@@ -115,7 +115,7 @@ export function IrenProvider({ children }) {
     setSettings((current) => {
       const merged = { ...irenSettings, ...current };
       if (!current.logoImage || /iren-belt-logo(?:-gold)?\.svg|iren-belt-logo-premium/.test(current.logoImage)) merged.logoImage = irenSettings.logoImage;
-      if (!current.heroImage || current.heroImage.includes('iren-hero-banner.png')) merged.heroImage = irenSettings.heroImage;
+      if (!current.heroImage || current.heroImage.includes('iren-hero-banner.jpg')) merged.heroImage = irenSettings.heroImage;
       return merged;
     });
   }, [setSettings]);
