@@ -4,7 +4,13 @@ const trimTrailingSlash = (value) => String(value || '').replace(/\/+$/, '');
 const withTrailingSlash = (value) => `${trimTrailingSlash(value)}/`;
 
 function absoluteUrl(value, base) {
-  try { return new URL(value, base).href; } catch { return String(value || ''); }
+  if (value === undefined || value === null || value === '') return '';
+  try {
+    const url = new URL(value, base);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
 }
 
 /** Return the React app's public base, including a trailing slash. */
@@ -22,10 +28,22 @@ export function getIrenAppBasename(location = defaultLocation()) {
 
 /** Prefix only local /images assets; WooCommerce image URLs remain untouched. */
 export function irenAsset(path, location = defaultLocation()) {
-  const value = String(path || '');
+  const value = String(path || '').trim();
+  if (/^(?:javascript|vbscript):/i.test(value)) return '';
   if (/^(?:https?:)?\/\//i.test(value) || /^(?:data|blob):/i.test(value)) return value;
   const match = value.match(/^\/?images\/(.*)$/i);
   return match ? `${getIrenAppBase(location)}images/${match[1]}` : value;
+}
+
+export function safeIrenExternalUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw || !/^(?:https?:)?\/\//i.test(raw)) return '';
+  try {
+    const url = new URL(raw, hasWindow ? window.location.origin : 'http://localhost');
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
 }
 
 /**
@@ -42,10 +60,11 @@ export function getWooRuntimeConfig(location = defaultLocation(), injected) {
   const origin = loc.origin || (hasWindow ? window.location.origin : 'http://localhost');
   const browserWpNonce = hasWindow ? window.wpApiSettings?.nonce || '' : '';
   const inferredHome = new URL(wordpressBase, origin).href;
-  const homeUrl = withTrailingSlash(absoluteUrl(supplied?.homeUrl || inferredHome, origin));
-  const storeApi = trimTrailingSlash(absoluteUrl(supplied?.storeApi || `${homeUrl}wp-json/wc/store/v1`, homeUrl));
-  const irenApi = trimTrailingSlash(absoluteUrl(supplied?.irenApi || `${homeUrl}wp-json/iren/v1`, homeUrl));
-  const adminUrl = absoluteUrl(supplied?.adminUrl || `${homeUrl}wp-admin/`, homeUrl);
+  const homeUrl = withTrailingSlash(absoluteUrl(supplied?.homeUrl, origin) || inferredHome);
+  const storeApi = trimTrailingSlash(absoluteUrl(supplied?.storeApi, homeUrl) || `${homeUrl}wp-json/wc/store/v1`);
+  const irenApi = trimTrailingSlash(absoluteUrl(supplied?.irenApi, homeUrl) || `${homeUrl}wp-json/iren/v1`);
+  const adminUrl = absoluteUrl(supplied?.adminUrl, homeUrl) || `${homeUrl}wp-admin/`;
+  const siteUrl = withTrailingSlash(absoluteUrl(supplied?.siteUrl || supplied?.appUrl, origin) || `${origin}${appBase}`);
   return {
     enabled: Boolean(supplied) || isAppPath,
     explicit: Boolean(supplied),
@@ -53,6 +72,7 @@ export function getWooRuntimeConfig(location = defaultLocation(), injected) {
     irenApi,
     homeUrl,
     adminUrl,
+    siteUrl,
     // The optional irenNonce/wpNonce fields let a host supply the WordPress REST
     // nonce separately when it differs from the WooCommerce Store API nonce.
     nonce: supplied?.nonce || supplied?.storeNonce || '',
@@ -63,6 +83,16 @@ export function getWooRuntimeConfig(location = defaultLocation(), injected) {
 
 function firstDefined(...values) {
   return values.find((value) => value !== undefined && value !== null && value !== '');
+}
+
+/**
+ * Return the first value that is not null/undefined. Unlike firstDefined an
+ * empty string is a valid result, so `String(firstText(a, b))` never turns a
+ * missing field into the literal string "undefined".
+ */
+function firstText(...values) {
+  const found = values.find((value) => value !== undefined && value !== null);
+  return found === undefined ? '' : found;
 }
 
 export function toIrenNumber(value) {
@@ -140,14 +170,13 @@ function attributeValues(attribute) {
 }
 
 function isColorAttribute(attribute) {
-  const name = String(firstDefined(
+  const name = String(firstText(
     attribute?.raw_attribute,
     attribute?.attribute,
     attribute?.name,
     attribute?.slug,
     attribute?.taxonomy,
     attribute?.attribute_name,
-    '',
   )).toLowerCase().replace(/^attribute_/, '');
   return name === 'رنگ' || ['color', 'colour', 'pa_color', 'pa_colour', 'pa_rang'].includes(name);
 }
@@ -213,8 +242,65 @@ function stockIsAvailable(item) {
 }
 
 function hasStockData(item) {
-  return ['is_in_stock', 'in_stock', 'inStock', 'is_purchasable', 'stock_status'].some((key) => item?.[key] !== undefined)
+  return ['is_in_stock', 'in_stock', 'inStock', 'is_purchasable', 'stock_status', 'stock_quantity', 'stockQuantity'].some((key) => item?.[key] !== undefined)
     || Boolean(item?.stock_availability);
+}
+
+export function getWooStockQuantity(item) {
+  const value = firstDefined(item?.stock_quantity, item?.stockQuantity, item?.stock?.quantity, item?.stock?.stock_quantity);
+  if (value === undefined || value === null || value === '') return null;
+  const quantity = Number(value);
+  return Number.isFinite(quantity) && quantity >= 0 ? quantity : null;
+}
+
+export function isWooItemOutOfStock(item, fallback = null) {
+  const source = hasStockData(item) ? item : fallback;
+  const quantity = firstDefined(getWooStockQuantity(item), getWooStockQuantity(fallback));
+  return !stockIsAvailable(source) || quantity === 0;
+}
+
+function collectWooCartErrors(raw) {
+  const messages = [];
+  const codes = [];
+  const visit = (value) => {
+    if (value === undefined || value === null || value === '') return;
+    if (typeof value === 'string' || typeof value === 'number') {
+      messages.push(String(value));
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (typeof value !== 'object') return;
+    const code = firstDefined(value.code, value.error_code, value.data?.code);
+    const message = firstDefined(value.message, value.error_message, value.data?.message, value.error?.message);
+    if (code !== undefined) codes.push(String(code));
+    if (message !== undefined) messages.push(String(message));
+    else if (!code) Object.values(value).forEach(visit);
+    else if (value.data && typeof value.data === 'object') visit(value.data);
+  };
+  visit(raw);
+  return { messages, codes };
+}
+
+function cartErrorSource(cart) {
+  const source = cart?.cart && typeof cart.cart === 'object' ? cart.cart : cart;
+  return firstDefined(source?.errors, source?.cart_errors, cart?.errors, []);
+}
+
+export function getWooCartErrors(cart) {
+  return collectWooCartErrors(cartErrorSource(cart)).messages;
+}
+
+export function getWooCartErrorMessage(cart) {
+  const { messages, codes } = collectWooCartErrors(cartErrorSource(cart));
+  if (!messages.length && !codes.length) return '';
+  const searchable = `${messages.join(' ')} ${codes.join(' ')}`;
+  if (/stock|inventory|quantity|out.of.stock|موجودی|تعداد/i.test(searchable)) {
+    return 'موجودی یکی از محصولات تغییر کرده یا کافی نیست. سبد خرید را بازبینی کنید.';
+  }
+  return sanitizeHtml(messages.join(' ')).slice(0, 240) || 'سبد خرید توسط WooCommerce پذیرفته نشد.';
 }
 
 function metaValue(product, keys) {
@@ -329,6 +415,8 @@ export function mapWooVariation(variation, product = {}) {
     price,
   ));
   const attributes = normalizeVariationAttributes(source?.attributes, product);
+  const stockQuantity = firstDefined(getWooStockQuantity(source), getWooStockQuantity(product));
+  const inStock = !isWooItemOutOfStock(source, product);
   return {
     id: Number(source?.id) || 0,
     parent: Number(source?.parent || product?.id || product?.parent) || 0,
@@ -338,7 +426,10 @@ export function mapWooVariation(variation, product = {}) {
     regularPrice,
     retailPrice,
     wholesalePrice: wholesalePrice || price,
-    inStock: hasStockData(source) ? stockIsAvailable(source) : stockIsAvailable(product),
+    inStock,
+    stockQuantity,
+    manageStock: Boolean(firstDefined(source?.manage_stock, product?.manage_stock, false)),
+    stockStatus: String(firstText(source?.stock_status, product?.stock_status)),
     image: images[0] || productImages[0] || '',
     attributes,
     meta_data: source?.meta_data || [],
@@ -380,6 +471,8 @@ export function mapWooProduct(product) {
     metaValue(product, ['pack_quantity', 'packQuantity', 'iren_pack_quantity', '_iren_pack_quantity']),
     attributeValues(packAttribute)[0],
   )) || 1));
+  const stockQuantity = getWooStockQuantity(product);
+  const inStock = !isWooItemOutOfStock(product);
   return {
     id,
     slug: String(product?.slug || `product-${id}`),
@@ -393,7 +486,10 @@ export function mapWooProduct(product) {
     regularPrice,
     retailPrice,
     wholesalePrice: wholesalePrice || price,
-    inStock: stockIsAvailable(product),
+    inStock,
+    stockQuantity,
+    manageStock: Boolean(product?.manage_stock),
+    stockStatus: String(product?.stock_status || ''),
     badge: sanitizeHtml(firstDefined(product?.badge, metaValue(product, ['badge', '_iren_product_badge', 'iren_product_badge']), '')),
     featured: product?.featured === true || product?.featured === 1 || product?.featured === 'true' || product?.is_featured === true,
     image: images[0] || '',
@@ -426,7 +522,22 @@ const paymentLabels = {
   bacs: 'انتقال بانکی',
   cheque: 'پرداخت با چک',
   cod: 'پرداخت در محل',
+  zarinpal: 'زرین‌پال',
+  idpay: 'آی‌دی‌پی',
+  payping: 'پی‌پینگ',
+  zarinpal_pro: 'زرین‌پال',
+  woocommerce_payments: 'پرداخت امن WooCommerce',
+  stripe: 'Stripe',
 };
+
+const manualPaymentIds = new Set(['bacs', 'cheque', 'card_to_card', 'card-to-card', 'cardtocard', 'manual', 'demo', 'iren_card_to_card']);
+
+export function isWooPaymentMethodAllowed(method) {
+  const id = String(typeof method === 'string' ? method : firstText(method?.id, method?.code, method?.gateway_id)).trim().toLowerCase();
+  const title = sanitizeHtml(typeof method === 'object' ? firstDefined(method?.title, method?.label, method?.name, '') : method);
+  return /^[a-z0-9][a-z0-9_-]*$/.test(id) && !manualPaymentIds.has(id)
+    && !/کارت.?به.?کارت|رسید|نمایشی|تستی|manual|demo/i.test(title);
+}
 
 export function normalizePaymentMethods(raw) {
   const source = raw?.payment_methods ?? raw?.available_payment_gateways ?? raw;
@@ -442,18 +553,19 @@ export function normalizePaymentMethods(raw) {
   return list.map((method) => {
     const id = String(typeof method === 'string' || typeof method === 'number'
       ? method
-      : firstDefined(method?.id, method?.code, method?.gateway_id, ''));
+      : firstText(method?.id, method?.code, method?.gateway_id)).trim();
     if (!id) return null;
     const configuredTitle = raw?.payment_method_titles?.[id];
+    const label = paymentLabels[String(id).toLowerCase()];
     const title = sanitizeHtml(typeof method === 'object'
-      ? firstDefined(method?.title, method?.label, method?.name, configuredTitle, paymentLabels[id], id)
-      : configuredTitle || paymentLabels[id] || id) || id;
+      ? firstDefined(method?.title, method?.label, method?.name, configuredTitle, label, id)
+      : configuredTitle || label || id) || id;
     return {
       id,
       title,
       description: sanitizeHtml(typeof method === 'object' ? method?.description : ''),
     };
-  }).filter(Boolean);
+  }).filter((method) => method && isWooPaymentMethodAllowed(method));
 }
 
 /** Map cart response items and totals without losing the existing cart shape. */
@@ -515,6 +627,10 @@ export function mapWooCart(cart, products = []) {
       item?.totals?.subtotal,
       price * quantity,
     ));
+    const stockQuantity = firstDefined(getWooStockQuantity(item), variation?.stockQuantity, product?.stockQuantity);
+    const inStock = stockIsAvailable(item)
+      && !isWooItemOutOfStock(variation || product, product)
+      && stockQuantity !== 0;
     return {
       key: String(item?.key || `${fallbackProductId}-${variationId || 'default'}-${index}`),
       productId: product.id || fallbackProductId,
@@ -528,6 +644,8 @@ export function mapWooCart(cart, products = []) {
       retailPrice,
       wholesalePrice: price,
       lineTotal,
+      inStock,
+      stockQuantity,
     };
   });
   const count = toIrenNumber(firstDefined(cart?.items_count, items.reduce((sum, item) => sum + item.quantity, 0)));
@@ -542,7 +660,8 @@ export function mapWooCart(cart, products = []) {
     items.reduce((sum, item) => sum + item.lineTotal, 0),
   ));
   const retailTotal = items.reduce((sum, item) => sum + item.retailPrice * item.quantity, 0);
-  return { items, count, total, subtotal, retailTotal, paymentMethods: normalizePaymentMethods(cart), raw: cart };
+  const errors = getWooCartErrors(cart);
+  return { items, count, total, subtotal, retailTotal, paymentMethods: normalizePaymentMethods(cart), errors, hasErrors: errors.length > 0, raw: cart };
 }
 
 /** Normalize the plugin's customer/colleague/pending/rejected/admin roles. */
@@ -580,17 +699,58 @@ export function normalizeWooUser(user) {
   else if (rejected) { role = 'rejected'; status = 'rejected'; }
   else if (approved) { role = 'colleague'; status = 'approved'; }
   else if (pending || colleagueRole) { role = 'pending'; status = 'pending'; }
+  const safeText = (value, maxLength = 240) => sanitizeHtml(String(value ?? '')).slice(0, maxLength);
   return {
-    ...user,
-    id: user.id || user.ID,
-    name: sanitizeHtml(firstDefined(user.name, user.display_name, user.username, 'کاربر ایرن')),
-    username: user.username || user.user_login || user.email || '',
-    email: user.email || user.user_email || '',
-    phone: user.phone || user.billing_phone || user.iren_phone || '',
-    business: user.business || user.iren_business || '',
+    id: user.id || user.ID || '',
+    name: safeText(firstDefined(user.name, user.display_name, user.username, 'کاربر ایرن'), 120),
+    username: safeText(user.username || user.user_login || user.email || '', 100),
+    email: safeText(user.email || user.user_email || '', 254),
+    phone: safeText(user.phone || user.billing_phone || user.iren_phone || '', 40),
+    business: safeText(user.business || user.iren_business || '', 160),
     role,
-    status,
+    status: safeText(status, 60),
     isAuthenticated: true,
+  };
+}
+
+/** Translate WooCommerce order/payment states into the storefront statuses. */
+function mapWooPaymentStatus(rawPaymentStatus, orderStatus) {
+  const payment = String(rawPaymentStatus || '').toLowerCase();
+  const status = String(orderStatus || '').toLowerCase();
+  if (['paid', 'completed', 'approved', 'success'].includes(payment)) return 'approved';
+  if (['failed', 'cancelled', 'canceled', 'refunded', 'rejected', 'declined'].includes(payment)) return 'rejected';
+  if (['reviewing', 'on-hold', 'on_hold', 'authorized', 'processing'].includes(payment)) return 'reviewing';
+  if (['paid', 'completed'].includes(status)) return 'approved';
+  if (['failed', 'cancelled', 'canceled', 'refunded'].includes(status)) return 'rejected';
+  if (['on-hold', 'on_hold'].includes(status)) return 'reviewing';
+  return 'awaiting_payment';
+}
+
+/** Return only non-sensitive order fields needed by the account page. */
+export function mapWooOrder(order) {
+  const source = order?.order && typeof order.order === 'object' ? order.order : order;
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return null;
+  const id = String(firstText(source.id, source.order_id)).trim();
+  if (!id) return null;
+  const status = String(firstText(source.status, source.order_status) || 'pending').toLowerCase();
+  const rawPaymentStatus = String(firstText(
+    source.payment_status,
+    source.paymentStatus,
+    source.payment_result?.payment_status,
+  )).toLowerCase();
+  const paymentStatus = mapWooPaymentStatus(rawPaymentStatus, status);
+  const orderType = String(firstText(
+    source.order_type,
+    source.type,
+    metaValue(source, ['_iren_order_type', 'iren_order_type']),
+  )).toLowerCase();
+  return {
+    id: sanitizeHtml(id).slice(0, 80),
+    date: sanitizeHtml(firstDefined(source.date_created, source.date, source.created_at, '')).slice(0, 80),
+    total: wooMoney(firstDefined(source.total, source.amount, source.totals?.total_price, 0)),
+    status: sanitizeHtml(status).slice(0, 60),
+    paymentStatus: sanitizeHtml(paymentStatus).slice(0, 60),
+    type: orderType === 'wholesale' ? 'wholesale' : 'retail',
   };
 }
 
@@ -653,10 +813,12 @@ export function createWooClient(config, fetchImpl = globalThis.fetch) {
     const data = await responseData(response);
     const ok = response.ok ?? ((response.status || 200) >= 200 && (response.status || 200) < 300);
     if (!ok) {
-      const message = typeof data === 'object' ? data?.message || data?.error || data?.errors?.[0]?.message : sanitizeHtml(data);
+      const rawMessage = collectWooCartErrors(data).messages[0] || data?.message || data?.error || '';
+      const message = sanitizeHtml(String(rawMessage || '')).slice(0, 240);
       const error = new Error(message || `خطای اتصال به WooCommerce (${response.status || 'unknown'})`);
       error.status = response.status;
-      error.data = data;
+      // Auth responses can contain account data; do not retain them on errors.
+      error.data = api === 'iren' ? undefined : data;
       throw error;
     }
     return { data, response };
@@ -686,13 +848,13 @@ export function createWooClient(config, fetchImpl = globalThis.fetch) {
     if (nonce) irenNonce = nonce;
     return data;
   };
-  const getCollection = async (path, key) => {
+  const getCollection = async (path, key, api = 'store') => {
     const items = [];
     let page = 1;
     let totalPages = 1;
     do {
       const separator = path.includes('?') ? '&' : '?';
-      const { data, response } = await request(`${path}${separator}page=${page}&per_page=100`);
+      const { data, response } = await request(`${path}${separator}page=${page}&per_page=100`, { api });
       const pageItems = Array.isArray(data) ? data : data?.[key];
       if (!Array.isArray(pageItems)) throw new Error(`پاسخ ${key} WooCommerce معتبر نیست.`);
       items.push(...pageItems);
@@ -741,6 +903,8 @@ export function createWooClient(config, fetchImpl = globalThis.fetch) {
       return data;
     },
     getMe: () => unwrap('me', { api: 'iren' }),
+    getOrders: () => getCollection('orders', 'orders', 'iren')
+      .then((orders) => orders.map(mapWooOrder).filter(Boolean)),
     getSettings: async () => {
       const data = await unwrap('settings', { api: 'iren' });
       const settings = data?.settings || data;

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { irenCategories, irenDemoAdmins, irenDemoColleagues, irenDemoPaymentSettings, irenDemoSupportTickets, irenProducts, irenSettings } from './iren-data.js';
+import { getWooRuntimeConfig } from './iren-woo-api.js';
 
 export const IrenContext = createContext(null);
 
@@ -9,9 +10,23 @@ const demoShopperAccounts = {
 };
 
 const guestShopper = { role: 'guest', name: 'مهمان', username: '', isAuthenticated: false, status: 'guest' };
+const wooPaymentSettings = {
+  enabled: false,
+  method: '',
+  bankName: '',
+  cardHolder: '',
+  cardNumber: '',
+  sheba: '',
+  description: '',
+  expiresMinutes: 15,
+  requireApproval: true,
+  demo: true,
+};
 
-function usePersistentState(key, initialValue) {
+function usePersistentState(key, initialValue, persist = true) {
   const [value, setValue] = useState(() => {
+    // Production must never hydrate a previous demo session or password hash.
+    if (!persist) return initialValue;
     try {
       const saved = window.localStorage.getItem(key);
       return saved ? JSON.parse(saved) : initialValue;
@@ -20,8 +35,11 @@ function usePersistentState(key, initialValue) {
     }
   });
   useEffect(() => {
-    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage can be unavailable */ }
-  }, [key, value]);
+    try {
+      if (!persist) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, JSON.stringify(value));
+    } catch { /* storage can be unavailable */ }
+  }, [key, value, persist]);
   return [value, setValue];
 }
 
@@ -54,21 +72,35 @@ async function hashDemoPassword(password) {
 }
 
 export function IrenProvider({ children }) {
-  const [products, setProducts] = usePersistentState('iren-products', irenProducts);
-  const [settings, setSettings] = usePersistentState('iren-settings', irenSettings);
-  const [colleagues, setColleagues] = usePersistentState('iren-colleagues', irenDemoColleagues);
-  const [admins, setAdmins] = usePersistentState('iren-admins', irenDemoAdmins);
-  const [users, setUsers] = usePersistentState('iren-users', []);
+  const wooRuntime = Boolean(getWooRuntimeConfig().enabled);
+  const persistDemo = !wooRuntime;
+  const [products, setProducts] = usePersistentState('iren-products', irenProducts, persistDemo);
+  const [settings, setSettings] = usePersistentState('iren-settings', irenSettings, persistDemo);
+  const [colleagues, setColleagues] = usePersistentState('iren-colleagues', wooRuntime ? [] : irenDemoColleagues, persistDemo);
+  const [admins, setAdmins] = usePersistentState('iren-admins', wooRuntime ? [] : irenDemoAdmins, persistDemo);
+  const [users, setUsers] = usePersistentState('iren-users', [], persistDemo);
   const [theme, setTheme] = usePersistentState('iren-theme', 'light');
-  const [cart, setCart] = usePersistentState('iren-cart', []);
-  const [orders, setOrders] = usePersistentState('iren-orders', []);
-  const [paymentSettingsState, setPaymentSettingsState] = usePersistentState('iren-payment-settings', irenDemoPaymentSettings);
-  const [payments, setPayments] = usePersistentState('iren-payments', []);
-  const [supportTickets, setSupportTickets] = usePersistentState('iren-support-tickets', irenDemoSupportTickets);
-  const paymentSettings = useMemo(() => ({ ...irenDemoPaymentSettings, ...paymentSettingsState }), [paymentSettingsState]);
-  const [session, setSession] = usePersistentState('iren-admin-session', null);
-  const [shopper, setShopper] = usePersistentState('iren-shopper', guestShopper);
-  const [guestOwner] = usePersistentState('iren-guest-support-owner', `guest-${Math.random().toString(36).slice(2, 10)}`);
+  const [cart, setCart] = usePersistentState('iren-cart', [], persistDemo);
+  const [orders, setOrders] = usePersistentState('iren-orders', [], persistDemo);
+  const [paymentSettingsState, setPaymentSettingsState] = usePersistentState('iren-payment-settings', wooRuntime ? wooPaymentSettings : irenDemoPaymentSettings, persistDemo);
+  const [payments, setPayments] = usePersistentState('iren-payments', [], persistDemo);
+  const [supportTickets, setSupportTickets] = usePersistentState('iren-support-tickets', wooRuntime ? [] : irenDemoSupportTickets, persistDemo);
+  const paymentSettings = useMemo(() => wooRuntime
+    ? {
+      ...wooPaymentSettings,
+      ...paymentSettingsState,
+      enabled: false,
+      method: '',
+      bankName: '',
+      cardHolder: '',
+      cardNumber: '',
+      sheba: '',
+      description: '',
+    }
+    : { ...irenDemoPaymentSettings, ...paymentSettingsState }, [paymentSettingsState, wooRuntime]);
+  const [session, setSession] = usePersistentState('iren-admin-session', null, persistDemo);
+  const [shopper, setShopper] = usePersistentState('iren-shopper', guestShopper, persistDemo);
+  const [guestOwner] = usePersistentState('iren-guest-support-owner', `guest-${Math.random().toString(36).slice(2, 10)}`, persistDemo);
   const supportOwner = shopper.isAuthenticated && shopper.username ? shopper.username : guestOwner;
   const [toast, setToast] = useState(null);
 
@@ -180,6 +212,7 @@ export function IrenProvider({ children }) {
   const cartRetailTotal = useMemo(() => cartItems.reduce((sum, item) => sum + item.retailPrice * item.quantity, 0), [cartItems]);
 
   const loginAdmin = useCallback(async (username, password) => {
+    if (wooRuntime) return false;
     // Demo-only credentials for the React preview. Production authentication is in WordPress.
     if (username === 'admin' && password === 'iren-demo') {
       setSession({ username: 'admin', name: 'مدیر ایرن', demo: true });
@@ -191,10 +224,11 @@ export function IrenProvider({ children }) {
     if (hash !== admin.passwordHash) return false;
     setSession({ username: admin.username, name: admin.name, demo: true });
     return true;
-  }, [admins, setSession]);
+  }, [admins, setSession, wooRuntime]);
   const logoutAdmin = useCallback(() => setSession(null), [setSession]);
 
   const loginUser = useCallback(async (username, password, accountType = '') => {
+    if (wooRuntime) return { ok: false, message: 'احراز هویت در حالت WooCommerce فقط از سرور انجام می‌شود.' };
     const normalizedUsername = username.trim();
     const roleMismatch = (role) => {
       if (accountType === 'customer' && role !== 'customer') return 'این حساب برای ورود کاربران عادی نیست؛ نوع حساب را همکار انتخاب کنید.';
@@ -224,9 +258,10 @@ export function IrenProvider({ children }) {
     const sessionUser = { ...user, role, isAuthenticated: true };
     setShopper(sessionUser);
     return { ok: true, user: sessionUser, pending: role === 'pending' };
-  }, [users, setShopper]);
+  }, [users, setShopper, wooRuntime]);
 
   const registerUser = useCallback(async (data) => {
+    if (wooRuntime) return { ok: false, message: 'ثبت‌نام در حالت WooCommerce فقط از سرور انجام می‌شود.' };
     const username = (data.username || '').trim();
     const email = (data.email || '').trim().toLowerCase();
     if (!(data.name || '').trim() || !username || !email || !data.password || data.password.length < 8) {
@@ -256,7 +291,7 @@ export function IrenProvider({ children }) {
     const sessionUser = { ...user, role: isColleague ? 'pending' : 'customer', isAuthenticated: true };
     setShopper(sessionUser);
     return { ok: true, user: sessionUser, pending: isColleague };
-  }, [colleagues, settings.colleagueRegistration, setColleagues, setShopper, setUsers, users]);
+  }, [colleagues, settings.colleagueRegistration, setColleagues, setShopper, setUsers, users, wooRuntime]);
 
   const logoutUser = useCallback(() => setShopper(guestShopper), [setShopper]);
 
@@ -340,6 +375,10 @@ export function IrenProvider({ children }) {
   }, [notify, setAdmins]);
 
   const placeOrder = useCallback((customer = {}) => {
+    if (wooRuntime) {
+      notify('پرداخت کارت‌به‌کارت در حالت WooCommerce غیرفعال است', 'error');
+      return null;
+    }
     if (!cartItems.length) return null;
     if (!paymentSettings.enabled) {
       notify('پرداخت کارت‌به‌کارت در حال حاضر غیرفعال است', 'error');
@@ -382,7 +421,7 @@ export function IrenProvider({ children }) {
     setCart([]);
     notify('سفارش ثبت شد؛ برای کارت‌به‌کارت و ارسال رسید ادامه دهید');
     return order;
-  }, [cartItems, cartTotal, isWholesale, notify, paymentSettings.enabled, paymentSettings.expiresMinutes, setCart, setOrders, shopper.name, settings.wholesaleMinimumInvoice]);
+  }, [cartItems, cartTotal, isWholesale, notify, paymentSettings.enabled, paymentSettings.expiresMinutes, setCart, setOrders, shopper.name, settings.wholesaleMinimumInvoice, wooRuntime]);
   const updateOrderStatus = useCallback((id, status) => {
     setOrders((current) => current.map((order) => order.id === id ? { ...order, status } : order));
     notify('وضعیت سفارش به‌روزرسانی شد');
@@ -394,6 +433,7 @@ export function IrenProvider({ children }) {
   }, [notify, setPaymentSettingsState]);
 
   const submitPaymentReceipt = useCallback((orderId, data = {}) => {
+    if (wooRuntime) return null;
     const order = orders.find((entry) => entry.id === orderId);
     if (!order) return null;
     const latest = payments.find((entry) => entry.orderId === orderId);
@@ -425,7 +465,7 @@ export function IrenProvider({ children }) {
     } : entry));
     notify(requiresApproval ? 'رسید برای بررسی مدیر ارسال شد' : 'رسید ثبت و پرداخت تأیید شد');
     return submission;
-  }, [notify, orders, payments, paymentSettings.requireApproval, setOrders, setPayments]);
+  }, [notify, orders, payments, paymentSettings.requireApproval, setOrders, setPayments, wooRuntime]);
 
   const reviewPayment = useCallback((id, status) => {
     const target = payments.find((entry) => entry.id === id);
@@ -511,13 +551,33 @@ export function IrenProvider({ children }) {
     notify('وضعیت تیکت به‌روزرسانی شد');
   }, [notify, setSupportTickets]);
 
+  const disableWooDemoAction = (message) => {
+    notify(message, 'error');
+    return null;
+  };
   const value = {
-    products, categories: irenCategories, settings, colleagues, admins, users, cart: cartItems, orders, session, shopper, theme,
+    products, categories: wooRuntime ? [] : irenCategories, settings, colleagues, admins, users, cart: cartItems, orders, session, shopper, theme, wooRuntime,
     paymentSettings, payments, supportTickets, supportOwner,
     isWholesale, priceFor, retailPriceFor, wholesalePriceFor, cartCount, cartTotal, cartRetailTotal, toast, notify, toggleTheme, addToCart, updateQuantity, removeFromCart, clearCart,
     loginAdmin, logoutAdmin, loginUser, registerUser, logoutUser, requestColleague, updateColleagueStatus, saveProduct, deleteProduct, saveSettings,
     savePaymentSettings, submitPaymentReceipt, reviewPayment, createSupportTicket, sendSupportMessage, replySupportTicket, updateSupportTicketStatus,
     addAdmin, deleteAdmin, placeOrder, updateOrderStatus, setShopper,
+    ...(wooRuntime ? {
+      requestColleague: () => disableWooDemoAction('درخواست همکاری در حالت WooCommerce از سرور انجام می‌شود.'),
+      updateColleagueStatus: () => disableWooDemoAction('تایید همکار باید در پنل مدیریت WordPress انجام شود.'),
+      saveProduct: () => disableWooDemoAction('مدیریت محصولات در WooCommerce انجام می‌شود.'),
+      deleteProduct: () => disableWooDemoAction('مدیریت محصولات در WooCommerce انجام می‌شود.'),
+      saveSettings: () => disableWooDemoAction('تنظیمات سایت در WordPress ذخیره می‌شود.'),
+      savePaymentSettings: () => disableWooDemoAction('تنظیمات پرداخت در درگاه WooCommerce انجام می‌شود.'),
+      reviewPayment: () => disableWooDemoAction('بررسی پرداخت در WooCommerce و درگاه انجام می‌شود.'),
+      updateOrderStatus: () => disableWooDemoAction('وضعیت سفارش در WooCommerce مدیریت می‌شود.'),
+      addAdmin: () => disableWooDemoAction('مدیریت کاربران در WordPress انجام می‌شود.'),
+      deleteAdmin: () => disableWooDemoAction('مدیریت کاربران در WordPress انجام می‌شود.'),
+      createSupportTicket: () => disableWooDemoAction('تیکت پشتیبانی باید از سرویس متصل به سرور ارسال شود.'),
+      sendSupportMessage: () => disableWooDemoAction('ارسال پیام پشتیبانی در حالت WooCommerce از سرور انجام می‌شود.'),
+      replySupportTicket: () => disableWooDemoAction('پاسخ پشتیبانی در پنل مدیریت WordPress انجام می‌شود.'),
+      updateSupportTicketStatus: () => disableWooDemoAction('وضعیت تیکت در پنل مدیریت WordPress انجام می‌شود.'),
+    } : {}),
   };
 
   return <IrenContext.Provider value={value}>{children}</IrenContext.Provider>;

@@ -2,9 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getIrenPackQuantity, IrenContext, useIren } from './iren-store.jsx';
 import {
   createWooClient,
+  getWooCartErrorMessage,
   getWooRuntimeConfig,
+  isWooItemOutOfStock,
+  isWooPaymentMethodAllowed,
   mapWooCart,
   mapWooCategory,
+  mapWooOrder,
   mapWooProduct,
   mapWooVariation,
   normalizePaymentMethods,
@@ -12,10 +16,24 @@ import {
   normalizeWooUser,
   wooMoney,
 } from './iren-woo-api.js';
+import {
+  cleanIrenText,
+  cleanIrenUsername,
+  createIrenLoginRateLimiter,
+  IREN_LOGIN_ERROR,
+  IREN_LOGIN_RATE_LIMIT,
+  normalizeIrenDigits,
+  publicIrenAuthError,
+  publicIrenError,
+  safeIrenRedirect,
+  validateIrenCheckoutAddress,
+  validateIrenLogin,
+  validateIrenRegistration,
+} from './iren-security.js';
 
 const guestShopper = { role: 'guest', name: 'مهمان', username: '', isAuthenticated: false, status: 'guest' };
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
-const errorMessage = (error, fallback = 'اتصال به WooCommerce برقرار نشد.') => error?.message || fallback;
+const errorMessage = (error, fallback = 'اتصال به WooCommerce برقرار نشد.') => publicIrenError(error, fallback, { exposeMessage: true });
 const firstDefined = (...values) => values.find((value) => value !== undefined && value !== null && value !== '');
 
 function responseUser(response) {
@@ -44,32 +62,33 @@ function deriveCategories(products) {
 function roleMismatch(accountType, role) {
   // Pending/rejected users still need to reach their account status, and
   // administrators must always be able to reach the WordPress admin redirect.
-  if (accountType === 'customer' && role === 'colleague') return 'این حساب برای ورود کاربران عادی نیست؛ نوع حساب را همکار انتخاب کنید.';
-  if (accountType === 'colleague' && role === 'customer') return 'این حساب برای ورود همکاران نیست؛ نوع حساب را کاربر عادی انتخاب کنید.';
+  if (accountType === 'customer' && role === 'colleague') return IREN_LOGIN_ERROR;
+  if (accountType === 'colleague' && role === 'customer') return IREN_LOGIN_ERROR;
   return '';
 }
 
 export function addressFrom(customer, shopper, shipping = false) {
   const source = shipping && customer?.shipping ? customer.shipping : customer?.billing || customer || {};
-  const fallbackName = customer?.name || shopper?.name || '';
+  const clean = (value, maxLength = 240) => cleanIrenText(value, maxLength);
+  const fallbackName = clean(customer?.name || shopper?.name || '', 120);
   const nameParts = String(fallbackName === 'مهمان' ? '' : fallbackName).trim().split(/\s+/).filter(Boolean);
-  const firstName = source.first_name || source.firstName || nameParts.shift() || '';
-  const lastName = source.last_name || source.lastName || nameParts.join(' ') || firstName || ' ';
+  const firstName = clean(source.first_name || source.firstName || nameParts.shift() || '', 100);
+  const lastName = clean(source.last_name || source.lastName || nameParts.join(' ') || firstName || ' ', 100);
   const address = {
     first_name: firstName,
     last_name: lastName,
-    company: source.company || (!shipping ? shopper?.business : '') || '',
-    address_1: source.address_1 || source.address || '',
-    address_2: source.address_2 || '',
-    city: source.city || '',
-    state: source.state || '',
-    postcode: source.postcode || source.postal_code || '',
-    country: source.country || 'IR',
-    phone: source.phone || customer?.phone || shopper?.phone || '',
+    company: clean(source.company || (!shipping ? shopper?.business : '') || '', 160),
+    address_1: clean(source.address_1 || source.address || '', 240),
+    address_2: clean(source.address_2 || '', 240),
+    city: clean(source.city || '', 120),
+    state: clean(source.state || '', 120),
+    postcode: normalizeIrenDigits(clean(source.postcode || source.postal_code || '', 20)),
+    country: clean(source.country || 'IR', 10).toUpperCase(),
+    phone: normalizeIrenDigits(clean(source.phone || customer?.phone || shopper?.phone || '', 40)),
   };
   // Billing requires email; ShippingAddressSchema deliberately has no email
   // property and removes it during sanitization.
-  if (!shipping) address.email = source.email || customer?.email || shopper?.email || '';
+  if (!shipping) address.email = clean(source.email || customer?.email || shopper?.email || '', 254).toLowerCase();
   return address;
 }
 
@@ -79,18 +98,27 @@ export function variationAttributesForRequest(variation) {
     const name = firstDefined(attribute.raw_attribute, attribute.attribute, attribute.name, attribute.slug, attribute.taxonomy, '');
     const value = firstDefined(attribute.value, attribute.option, attribute.term, attribute.label);
     if (!name || value === undefined || value === null || value === '') return null;
-    return { attribute: String(name), value: String(value) };
+    const cleanName = cleanIrenText(name, 200);
+    const cleanValue = cleanIrenText(value, 200);
+    if (!cleanName || !cleanValue) return null;
+    return { attribute: cleanName, value: cleanValue };
   }).filter(Boolean);
 }
 
 function checkoutRedirect(result) {
-  return result?.redirect_url
-    || result?.redirectUrl
-    || result?.payment_url
-    || result?.payment_result?.redirect_url
-    || result?.order?.payment_result?.redirect_url
-    || result?.order?.redirect_url
-    || '';
+  const candidates = [
+    result?.redirect_url,
+    result?.redirectUrl,
+    result?.payment_url,
+    result?.payment_result?.redirect_url,
+    result?.order?.payment_result?.redirect_url,
+    result?.order?.redirect_url,
+  ];
+  for (const candidate of candidates) {
+    const safe = safeIrenRedirect(candidate);
+    if (safe) return safe;
+  }
+  return '';
 }
 
 function WooStatusNotice({ status, error, fallback, onRetry }) {
@@ -99,7 +127,7 @@ function WooStatusNotice({ status, error, fallback, onRetry }) {
   }
   if (!error) return null;
   return <div className="nx-container iren-woo-notice nx-form-error" role="alert">
-    <span>{error}{fallback ? ' نسخهٔ نمایشی محلی به‌صورت خودکار فعال شد.' : ''}</span>
+    <span>{error}{fallback ? ' نسخهٔ فقط‌خواندنی نمایشی نمایش داده می‌شود؛ خرید و احراز هویت غیرفعال است.' : ''}</span>
     <button type="button" onClick={onRetry}>تلاش مجدد</button>
   </div>;
 }
@@ -124,12 +152,16 @@ function WooCommerceProvider({ config, children }) {
   const [remoteSettings, setRemoteSettings] = useState({});
   const [rawCart, setRawCart] = useState(null);
   const [cartError, setCartError] = useState('');
+  const [remoteOrders, setRemoteOrders] = useState([]);
+  const [ordersError, setOrdersError] = useState('');
   const [authError, setAuthError] = useState('');
   const [shopper, setShopper] = useState(guestShopper);
   const [session, setSession] = useState(null);
   const [cartBusy, setCartBusy] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const initialSessionRef = useRef(false);
+  const loginRateLimiterRef = useRef(null);
+  if (!loginRateLimiterRef.current) loginRateLimiterRef.current = createIrenLoginRateLimiter();
 
   const applyNonce = useCallback((value) => {
     if (value) client.irenNonce = value;
@@ -138,7 +170,7 @@ function WooCommerceProvider({ config, children }) {
   const refreshCart = useCallback(async () => {
     const data = await client.getCart();
     setRawCart(data);
-    setCartError('');
+    setCartError(getWooCartErrorMessage(data));
     return data;
   }, [client]);
 
@@ -150,6 +182,45 @@ function WooCommerceProvider({ config, children }) {
     setAuthError('');
     return user;
   }, [client]);
+
+  const refreshOrders = useCallback(async () => {
+    if (!shopper.isAuthenticated) {
+      setRemoteOrders([]);
+      setOrdersError('');
+      return [];
+    }
+    try {
+      const orders = await client.getOrders();
+      setRemoteOrders(orders);
+      setOrdersError('');
+      return orders;
+    } catch (error) {
+      setRemoteOrders([]);
+      setOrdersError(publicIrenError(error, 'سفارش‌ها از سرور دریافت نشد. مسیر orders افزونه را بررسی کنید.'));
+      return [];
+    }
+  }, [client, shopper.isAuthenticated, shopper.id, shopper.username]);
+
+  useEffect(() => {
+    if (fallback || !shopper.isAuthenticated) {
+      setRemoteOrders([]);
+      setOrdersError('');
+      return undefined;
+    }
+    let active = true;
+    client.getOrders().then((orders) => {
+      if (active) {
+        setRemoteOrders(orders);
+        setOrdersError('');
+      }
+    }).catch((error) => {
+      if (active) {
+        setRemoteOrders([]);
+        setOrdersError(publicIrenError(error, 'سفارش‌ها از سرور دریافت نشد. مسیر orders افزونه را بررسی کنید.'));
+      }
+    });
+    return () => { active = false; };
+  }, [client, fallback, reloadKey, shopper.isAuthenticated, shopper.id, shopper.username]);
 
   useEffect(() => {
     let active = true;
@@ -224,7 +295,7 @@ function WooCommerceProvider({ config, children }) {
       if (!active) return;
       if (cartResult.status === 'fulfilled') {
         setRawCart(cartResult.value);
-        setCartError('');
+        setCartError(getWooCartErrorMessage(cartResult.value));
       } else setCartError(errorMessage(cartResult.reason, 'سبد WooCommerce بارگذاری نشد.'));
       if (meResult.status === 'fulfilled') {
         const user = normalizeWooUser(responseUser(meResult.value));
@@ -240,7 +311,11 @@ function WooCommerceProvider({ config, children }) {
       } else {
         setShopper(guestShopper);
         setSession(null);
-        setAuthError(errorMessage(meResult.reason, 'وضعیت حساب کاربری بارگذاری نشد.'));
+        const status = Number(meResult.reason?.status);
+        // A guest is normally unauthenticated; this is not a storefront error.
+        setAuthError([401, 403].includes(status)
+          ? ''
+          : publicIrenError(meResult.reason, 'وضعیت حساب کاربری بارگذاری نشد.'));
       }
     });
     return () => { active = false; };
@@ -296,6 +371,13 @@ function WooCommerceProvider({ config, children }) {
       const result = await operation();
       const nextCart = result?.cart || (Array.isArray(result?.items) ? result : await client.getCart());
       setRawCart(nextCart);
+      const nextCartError = getWooCartErrorMessage(nextCart);
+      if (nextCartError) {
+        setCartError(nextCartError);
+        demo.notify(nextCartError, 'error');
+        return false;
+      }
+      setCartError('');
       if (successMessage) demo.notify(successMessage);
       return true;
     } catch (error) {
@@ -309,7 +391,11 @@ function WooCommerceProvider({ config, children }) {
   const addToCart = useCallback(async (product, quantity = getIrenPackQuantity(product), variant = '', variation = null) => {
     if (fallback || catalogStatus !== 'ready') return false;
     const packQuantity = getIrenPackQuantity(product);
-    const amount = Number(quantity) || packQuantity;
+    const amount = Number(quantity);
+    if (!Number.isInteger(amount) || amount < 1) {
+      demo.notify('تعداد محصول معتبر نیست', 'error');
+      return false;
+    }
     if (packQuantity > 1 && (amount < packQuantity || amount % packQuantity !== 0)) {
       demo.notify(`محصولات مردانه فقط به‌صورت پک ${packQuantity} عددی فروخته می‌شوند`, 'error');
       return false;
@@ -321,8 +407,14 @@ function WooCommerceProvider({ config, children }) {
       demo.notify('لطفاً رنگ یا گزینه محصول را انتخاب کنید', 'error');
       return false;
     }
-    if (product.inStock === false || selectedVariation?.inStock === false) {
+    const selected = selectedVariation || product;
+    if (isWooItemOutOfStock(selected, product) || isWooItemOutOfStock(product)) {
       demo.notify('این محصول در حال حاضر ناموجود است', 'error');
+      return false;
+    }
+    const available = firstDefined(selected?.stockQuantity, product?.stockQuantity);
+    if (available !== undefined && available !== null && amount > Number(available)) {
+      demo.notify(`موجودی این محصول کافی نیست؛ حداکثر ${available} عدد در دسترس است.`, 'error');
       return false;
     }
     // Use the canonical parent + attributes form when the response exposes
@@ -336,15 +428,27 @@ function WooCommerceProvider({ config, children }) {
   }, [catalogStatus, client, demo.notify, fallback, mutateCart]);
 
   const updateQuantity = useCallback(async (key, quantity) => {
-    if (quantity < 1) return false;
+    const amount = Number(quantity);
+    if (fallback || catalogStatus !== 'ready' || !Number.isInteger(amount) || amount < 1) return false;
     const item = cartItems.find((entry) => entry.key === key);
-    const packQuantity = getIrenPackQuantity(item?.product);
-    if (packQuantity > 1 && (quantity < packQuantity || quantity % packQuantity !== 0)) {
-      demo.notify(`تعداد ${item?.product?.name || 'این محصول'} باید مضرب پک ${packQuantity} عددی باشد`, 'error');
+    if (!item) return false;
+    const packQuantity = getIrenPackQuantity(item.product);
+    if (packQuantity > 1 && (amount < packQuantity || amount % packQuantity !== 0)) {
+      demo.notify(`تعداد ${item.product?.name || 'این محصول'} باید مضرب پک ${packQuantity} عددی باشد`, 'error');
       return false;
     }
-    return mutateCart(() => client.updateCartItem({ key, quantity }), 'سبد WooCommerce به‌روزرسانی شد');
-  }, [cartItems, client, demo.notify, mutateCart]);
+    const selected = item.variation || item.product;
+    if (isWooItemOutOfStock(selected, item.product)) {
+      demo.notify('این محصول ناموجود شده است؛ سبد را بازبینی کنید.', 'error');
+      return false;
+    }
+    const available = firstDefined(selected?.stockQuantity, item.product?.stockQuantity);
+    if (available !== undefined && available !== null && amount > Number(available)) {
+      demo.notify(`موجودی کافی نیست؛ حداکثر ${available} عدد در دسترس است.`, 'error');
+      return false;
+    }
+    return mutateCart(() => client.updateCartItem({ key, quantity: amount }), 'سبد WooCommerce به‌روزرسانی شد');
+  }, [cartItems, catalogStatus, client, demo.notify, fallback, mutateCart]);
 
   const removeFromCart = useCallback((key) => mutateCart(
     () => client.removeCartItem({ key }),
@@ -369,8 +473,25 @@ function WooCommerceProvider({ config, children }) {
   }, [cartItems, client, demo.notify, refreshCart]);
 
   const loginUser = useCallback(async (username, password, accountType = '') => {
+    const normalizedUsername = cleanIrenUsername(username);
+    if (validateIrenLogin(normalizedUsername, password)) {
+      setAuthError(IREN_LOGIN_ERROR);
+      return { ok: false, message: IREN_LOGIN_ERROR };
+    }
+    const limiter = loginRateLimiterRef.current;
+    const rateCheck = limiter.check(normalizedUsername);
+    if (!rateCheck.allowed) {
+      setAuthError(rateCheck.message);
+      return { ok: false, message: rateCheck.message };
+    }
+    const fail = (error) => {
+      const locked = limiter.fail(normalizedUsername);
+      const message = locked ? IREN_LOGIN_RATE_LIMIT : publicIrenAuthError(error);
+      setAuthError(message);
+      return { ok: false, message };
+    };
     try {
-      const result = await client.login({ username: String(username || '').trim(), password, accountType });
+      const result = await client.login({ username: normalizedUsername, password, accountType });
       client.resetCartSession();
       applyNonce(result?.nonce);
       let user = normalizeWooUser(responseUser(result));
@@ -379,9 +500,10 @@ function WooCommerceProvider({ config, children }) {
         // a nonce, so read the session before declaring login failed.
         user = await refreshSession().catch(() => null);
       }
-      if (!user) return { ok: false, message: 'پاسخ ورود معتبر نیست.' };
+      if (!user) return fail({ status: 401 });
       const mismatch = roleMismatch(accountType, user.role);
-      if (mismatch) return { ok: false, message: mismatch };
+      if (mismatch) return fail({ status: 403 });
+      limiter.reset(normalizedUsername);
       setShopper(user);
       setSession(user.role === 'admin' ? user : null);
       setAuthError('');
@@ -390,24 +512,24 @@ function WooCommerceProvider({ config, children }) {
       await refreshCart().catch(() => {});
       return { ok: true, user, pending: user.role === 'pending' };
     } catch (error) {
-      const message = errorMessage(error, 'ورود انجام نشد.');
-      setAuthError(message);
-      return { ok: false, message };
+      return fail(error);
     }
   }, [applyNonce, client, refreshCart, refreshSession]);
 
   const registerUser = useCallback(async (data) => {
-    if (data.password !== data.confirmPassword) return { ok: false, message: 'تکرار گذرواژه یکسان نیست.' };
+    const validationError = validateIrenRegistration(data);
+    if (validationError) return { ok: false, message: validationError };
+    const payload = {
+      name: cleanIrenText(data.name, 120),
+      username: cleanIrenUsername(data.username),
+      email: cleanIrenText(data.email, 254).toLowerCase(),
+      phone: cleanIrenText(data.phone, 40),
+      password: data.password,
+      accountType: data.accountType || 'customer',
+      business: cleanIrenText(data.business, 160),
+    };
     try {
-      const result = await client.register({
-        name: String(data.name || '').trim(),
-        username: String(data.username || '').trim(),
-        email: String(data.email || '').trim().toLowerCase(),
-        phone: data.phone || '',
-        password: data.password,
-        accountType: data.accountType || 'customer',
-        business: data.business || '',
-      });
+      const result = await client.register(payload);
       client.resetCartSession();
       applyNonce(result?.nonce);
       let user = normalizeWooUser(responseUser(result));
@@ -419,16 +541,16 @@ function WooCommerceProvider({ config, children }) {
       if (user) {
         setShopper(user);
         setSession(user.role === 'admin' ? user : null);
-      } else if (data.accountType === 'colleague') {
-        user = { role: 'pending', status: 'pending', name: data.name, username: data.username, isAuthenticated: true };
+      } else if (payload.accountType === 'colleague') {
+        user = { role: 'pending', status: 'pending', name: payload.name, username: payload.username, isAuthenticated: true };
         setShopper(user);
       }
       setAuthError('');
       setReloadKey((current) => current + 1);
       await refreshCart().catch(() => {});
-      return { ok: true, user, pending: user?.role === 'pending' || (!user && data.accountType === 'colleague') };
+      return { ok: true, user, pending: user?.role === 'pending' || (!user && payload.accountType === 'colleague') };
     } catch (error) {
-      const message = errorMessage(error, 'ثبت‌نام انجام نشد.');
+      const message = publicIrenError(error, 'ثبت‌نام انجام نشد. اطلاعات را بررسی و دوباره تلاش کنید.');
       setAuthError(message);
       return { ok: false, message };
     }
@@ -461,44 +583,74 @@ function WooCommerceProvider({ config, children }) {
   }, [loginUser]);
 
   const checkoutWoo = useCallback(async (customer = {}, paymentMethod) => {
-    const checkoutUrl = `${config.homeUrl}checkout/`;
-    if (rawCart && !cartItems.length) return { ok: false, message: 'سبد WooCommerce خالی است.', checkoutUrl };
+    const checkoutUrl = safeIrenRedirect(`${config.homeUrl}checkout/`) || `${config.homeUrl}checkout/`;
     setCheckoutBusy(true);
     try {
-      let currentCart = rawCart;
-      // Refresh before checkout when the initial cart/session request has not
-      // completed, so payment methods and both session headers are current.
-      if (!currentCart || (!client.nonce && !client.cartToken)) {
-        currentCart = await client.getCart();
-        setRawCart(currentCart);
+      // Always use the latest server cart: another user may have bought the
+      // last item while this browser was open.
+      const currentCart = await client.getCart();
+      setRawCart(currentCart);
+      const currentCartError = getWooCartErrorMessage(currentCart);
+      if (currentCartError) {
+        setCartError(currentCartError);
+        return { ok: false, message: currentCartError, checkoutUrl };
       }
       if (!currentCart?.items?.length) return { ok: false, message: 'سبد WooCommerce خالی است.', checkoutUrl };
-      const methods = normalizePaymentMethods(currentCart);
+      if (currentCart.items.some((item) => isWooItemOutOfStock(item))) {
+        const message = 'موجودی یکی از محصولات تمام شده است. سبد را بازبینی کنید.';
+        setCartError(message);
+        return { ok: false, message, checkoutUrl };
+      }
+      const methods = normalizePaymentMethods(currentCart).filter(isWooPaymentMethodAllowed);
       const selectedMethod = typeof paymentMethod === 'object' ? paymentMethod?.id : paymentMethod || methods[0]?.id;
-      if (!selectedMethod) return { ok: false, message: 'هیچ روش پرداخت فعالی در WooCommerce در دسترس نیست. روش پرداخت را در پنل WooCommerce فعال کنید یا از تسویه ووکامرس استفاده کنید.', checkoutUrl };
-      if (!methods.some((method) => method.id === selectedMethod)) return { ok: false, message: 'روش پرداخت انتخاب‌شده در پاسخ سبد WooCommerce موجود نیست.', checkoutUrl };
+      if (!selectedMethod) return { ok: false, message: 'هیچ روش پرداخت آنلاین فعالی در WooCommerce در دسترس نیست. درگاه را در پنل WooCommerce فعال کنید.', checkoutUrl };
+      if (!methods.some((method) => method.id === selectedMethod) || !isWooPaymentMethodAllowed(selectedMethod)) {
+        return { ok: false, message: 'این روش پرداخت در پاسخ سبد WooCommerce مجاز نیست یا کارت‌به‌کارت است.', checkoutUrl };
+      }
       const billing = addressFrom(customer, shopper);
       const shipping = customer?.shipping ? addressFrom(customer, shopper, true) : { ...billing };
       // ShippingAddressSchema has no email property, even when shipping is
       // copied from billing.
       delete shipping.email;
-      const result = await client.checkout({ billing, shipping, payment_method: selectedMethod });
+      const billingError = validateIrenCheckoutAddress(billing);
+      const shippingError = validateIrenCheckoutAddress(shipping, { shipping: true });
+      if (billingError || shippingError) {
+        return { ok: false, message: billingError || shippingError, checkoutUrl };
+      }
+      // Store API's CheckoutSchema uses these exact request property names.
+      const result = await client.checkout({
+        billing_address: billing,
+        shipping_address: shipping,
+        payment_method: selectedMethod,
+      });
+      const resultError = getWooCartErrorMessage(result);
+      if (resultError) return { ok: false, message: resultError, checkoutUrl };
+      const paymentStatus = String(result?.payment_result?.payment_status || result?.payment_status || '').toLowerCase();
+      if (['failure', 'failed', 'error'].includes(paymentStatus) || ['failed', 'cancelled'].includes(String(result?.status || '').toLowerCase())) {
+        const message = 'پرداخت توسط درگاه WooCommerce ناموفق بود یا سفارش ثبت نشد. سبد را بازبینی کنید و دوباره تلاش کنید.';
+        setCartError(message);
+        await refreshCart().catch(() => {});
+        return { ok: false, message, checkoutUrl };
+      }
       // Store API returns order data at the top level; payment gateways may
       // instead return a redirect URL. Never invent an order-pay URL without
       // the order id and key required by WooCommerce.
-      const redirectUrl = checkoutRedirect(result)
-        || (result?.order_id && result?.order_key
-          ? `${checkoutUrl}?order-pay=${encodeURIComponent(result.order_id)}&key=${encodeURIComponent(result.order_key)}`
-          : '');
-      const nextCart = result?.cart || result?.cart_response;
+      const orderPayUrl = result?.order_id && result?.order_key
+        ? `${checkoutUrl}?order-pay=${encodeURIComponent(result.order_id)}&key=${encodeURIComponent(result.order_key)}`
+        : '';
+      const redirectUrl = checkoutRedirect(result) || safeIrenRedirect(orderPayUrl);
+      const nextCart = result?.cart || result?.cart_response || result?.__experimentalCart;
       if (nextCart) setRawCart(nextCart);
       else await refreshCart().catch(() => {});
-      if (redirectUrl) return { ok: true, redirectUrl, result };
-      return { ok: true, order: result?.order || result, message: 'سفارش در WooCommerce ثبت شد.', result };
+      await refreshOrders().catch(() => {});
+      const order = mapWooOrder(result?.order || result);
+      if (redirectUrl) return { ok: true, redirectUrl, order };
+      return { ok: true, order, message: 'سفارش در WooCommerce ثبت شد.' };
     } catch (error) {
-      return { ok: false, message: errorMessage(error, 'تسویه WooCommerce انجام نشد.'), checkoutUrl };
+      await refreshCart().catch(() => {});
+      return { ok: false, message: errorMessage(error, 'تسویه WooCommerce انجام نشد. سبد و موجودی را بازبینی کنید.'), checkoutUrl };
     } finally { setCheckoutBusy(false); }
-  }, [cartItems, client, config.homeUrl, rawCart, refreshCart, shopper]);
+  }, [client, config.homeUrl, refreshCart, refreshOrders, shopper]);
 
   const readyValue = {
     ...demo,
@@ -509,8 +661,9 @@ function WooCommerceProvider({ config, children }) {
     cartCount: cartSummary.count,
     cartTotal: cartSummary.total,
     cartRetailTotal: cartSummary.retailTotal,
-    orders: [],
+    orders: remoteOrders,
     payments: [],
+    wooOrdersError: ordersError,
     shopper,
     session,
     supportOwner: shopper.isAuthenticated && shopper.username ? shopper.username : demo.supportOwner,
@@ -529,6 +682,8 @@ function WooCommerceProvider({ config, children }) {
     logoutUser,
     requestColleague: (data) => registerUser({ ...data, accountType: 'colleague' }),
     placeOrder: checkoutWoo,
+    // Receipt uploads belong to the demo flow only; WooCommerce handles payments.
+    submitPaymentReceipt: () => null,
     wooMode: true,
     wooConfig: config,
     wooStatus: catalogStatus,
@@ -543,6 +698,7 @@ function WooCommerceProvider({ config, children }) {
     authError,
     retryWoo,
     refreshCart,
+    refreshOrders,
     refreshSession,
     setShopper,
   };
@@ -551,18 +707,46 @@ function WooCommerceProvider({ config, children }) {
     ...demo,
     settings: {
       ...settings,
-      wholesaleMinimumInvoice: demo.settings.wholesaleMinimumInvoice,
-      wholesaleEnabled: demo.settings.wholesaleEnabled,
-      colleagueRegistration: demo.settings.colleagueRegistration,
+      wholesaleMinimumInvoice: 0,
+      wholesaleEnabled: false,
+      colleagueRegistration: false,
     },
-    wooMode: false,
+    paymentSettings: { ...demo.paymentSettings, enabled: false },
+    cart: [],
+    cartCount: 0,
+    cartTotal: 0,
+    cartRetailTotal: 0,
+    orders: [],
+    payments: [],
+    shopper: guestShopper,
+    session: null,
+    isWholesale: false,
+    paymentMethods: [],
+    // Keep the production runtime closed even when the remote catalog fails.
+    wooMode: true,
+    wooRuntime: true,
     wooConfig: config,
     wooStatus: 'error',
-    wooError: catalogError,
-    wooCheckoutUrl: `${config.homeUrl}checkout/`,
-    wooCartUrl: `${config.homeUrl}cart/`,
+    wooError: catalogError || cartError || authError,
+    wooOrdersError: ordersError,
+    wooCheckoutUrl: safeIrenRedirect(`${config.homeUrl}checkout/`) || `${config.homeUrl}checkout/`,
+    wooCartUrl: safeIrenRedirect(`${config.homeUrl}cart/`) || `${config.homeUrl}cart/`,
     wooCartLoading: false,
     useWooDemo: true,
+    addToCart: async () => {
+      demo.notify('خرید در حالت اتصال ناموفق WooCommerce غیرفعال است', 'error');
+      return false;
+    },
+    updateQuantity: async () => false,
+    removeFromCart: async () => false,
+    clearCart: async () => true,
+    loginAdmin: async () => false,
+    loginUser: async () => ({ ok: false, message: 'اتصال به سرور احراز هویت برقرار نیست.' }),
+    registerUser: async () => ({ ok: false, message: 'اتصال به سرور ثبت‌نام برقرار نیست.' }),
+    requestColleague: async () => ({ ok: false, message: 'اتصال به سرور ثبت‌نام برقرار نیست.' }),
+    logoutUser: async () => ({ ok: true }),
+    placeOrder: async () => ({ ok: false, message: 'پرداخت در حالت اتصال ناموفق WooCommerce غیرفعال است.' }),
+    submitPaymentReceipt: () => null,
     retryWoo,
   };
 

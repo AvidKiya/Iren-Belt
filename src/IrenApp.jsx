@@ -9,6 +9,7 @@ import PaymentPage from './iren-payment.jsx';
 import { SupportPage, SupportWidget } from './iren-support.jsx';
 import { WooCommerceBridge } from './iren-woo.jsx';
 import { irenAsset } from './iren-woo-api.js';
+import IrenSeo from './iren-seo.jsx';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -111,7 +112,8 @@ function ProductPage() {
   const productGallery = product.gallery?.length ? product.gallery : [product.image];
   const gallery = variation?.image ? [variation.image, ...productGallery.filter((image) => image !== variation.image)] : productGallery;
   const safeImage = Math.min(selectedImage, Math.max(0, gallery.length - 1));
-  const outOfStock = product.inStock === false || variation?.inStock === false;
+  const outOfStock = product.inStock === false || product.stockQuantity === 0
+    || variation?.inStock === false || variation?.stockQuantity === 0;
   const belowMinimum = quantity < minimum || quantity % step !== 0;
   return <div className="nx-page nx-product-page"><div className="nx-container nx-breadcrumb"><Link to="/shop">فروشگاه</Link><ChevronLeft size={14} /><span>{product.name}</span></div><section className="nx-container nx-product-detail"><div className="nx-product-gallery"><div className="nx-main-image"><img src={gallery[safeImage] || product.image} alt={product.name} />{product.badge && <span className="nx-badge">{product.badge}</span>}</div><div className="nx-thumbnails">{gallery.map((image, index) => <button key={image} className={safeImage === index ? 'active' : ''} onClick={() => setSelectedImage(index)} aria-label={`تصویر ${index + 1}`}><img src={image} alt="" /></button>)}</div></div><div className="nx-product-summary"><span className="nx-kicker">{product.code} · {(product.categories || []).join(' / ')}</span><h1>{product.name}</h1><div className="nx-detail-price"><strong>{formatIrenPrice(price)}</strong>{isWholesale && <span>قیمت عمده</span>}{hasWholesale && <span className="nx-retail-price">قیمت تکی: {formatIrenPrice(regularPrice)}</span>}</div><p className="nx-detail-description">{product.description}</p>{product.colors?.length > 0 && <div className="nx-variant-field"><label>رنگ: <b>{color}</b></label><div className="nx-color-options">{product.colors.map((item) => <button key={item} className={color === item ? 'active' : ''} onClick={() => setColor(item)}><span className="nx-swatch" style={{ '--swatch-color': irenColorPalette[item] || (item.startsWith('#') ? item : '#a8a8a8') }} />{item}</button>)}</div></div>}{isWholesale && minimumInvoice > 0 && <div className="nx-wholesale-notice">حداقل فاکتور عمده {formatIrenPrice(minimumInvoice)} است؛ رنگ و تعداد آزاد است. {settings.wholesaleNotice}</div>}{isWholesale && wooMode && <div className="nx-wholesale-notice">حداقل تعداد عمده عمومی {settings.wholesaleMinQuantity || 10} عدد است؛ مقدار اختصاصی هر محصول و variation توسط WooCommerce بررسی می‌شود. {settings.wholesaleNotice}</div>}{product.gender === 'men' && <div className="nx-wholesale-notice">فروش محصولات مردانه فقط به‌صورت پک {packQuantity} عددی است.</div>}<div className="nx-detail-buy"><div className="nx-quantity"><button onClick={() => setQuantity(Math.max(minimum, quantity - step))} disabled={quantity <= minimum} aria-label="کاهش تعداد"><Minus size={16} /></button><span>{quantity}</span><button onClick={() => setQuantity(quantity + step)} aria-label="افزایش تعداد"><Plus size={16} /></button></div><button className="nx-button nx-button-dark" disabled={outOfStock || belowMinimum} onClick={() => addToCart(product, quantity, color, variation)}><ShoppingBag size={17} />{outOfStock ? 'ناموجود' : belowMinimum ? (product.gender === 'men' ? `حداقل یک پک (${minimum} عدد)` : `حداقل ${minimum} عدد`) : 'افزودن به سبد خرید'}</button></div><div className="nx-detail-assurance"><span><Truck size={18} /> ارسال و پیگیری سفارش</span><span><ShieldCheck size={18} /> کیفیت و اصالت کالا</span></div><div className="nx-accordion"><details open><summary>توضیحات محصول <Plus size={15} /></summary><p>{product.description}</p></details><details><summary>ارسال و مرجوعی <Plus size={15} /></summary><p>{settings.shippingNote}</p></details></div></div></section><section className="nx-container nx-section"><div className="nx-section-heading"><div><span className="nx-kicker">پیشنهاد ایرن</span><h2>محصولات مرتبط</h2></div><Link to="/shop">همه محصولات <ArrowLeft size={15} /></Link></div><IrenProductGrid items={products.filter((item) => item.id !== product.id && item.category === product.category).slice(0, 4)} /></section></div>;
 }
@@ -183,7 +185,6 @@ function CheckoutPage() {
           state: customer.state,
           postcode: customer.shippingPostcode,
           country: customer.country,
-          email: customer.email,
           phone: customer.phone,
         },
       }, selectedPaymentMethod);
@@ -245,7 +246,8 @@ function AuthPage() {
     setMode(location.pathname === '/register' || searchParams.get('mode') === 'register' ? 'register' : 'login');
     setAccountType(searchParams.get('type') === 'colleague' ? 'colleague' : 'customer');
   }, [location.pathname, searchParams]);
-  const next = searchParams.get('next')?.startsWith('/') ? searchParams.get('next') : '/my-account';
+  const requestedNext = searchParams.get('next') || '';
+  const next = requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '/my-account';
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const switchMode = (nextMode) => { setMode(nextMode); setError(''); setPending(false); };
   const switchType = (type) => { setAccountType(type); setError(''); };
@@ -254,12 +256,14 @@ function AuthPage() {
     setError('');
     if (mode === 'login') {
       const result = await loginUser(form.username, form.password, accountType);
+      setForm((current) => ({ ...current, password: '', confirmPassword: '' }));
       if (!result.ok) setError(result.message);
       else if (wooMode && result.user?.role === 'admin') window.location.assign(wooConfig.adminUrl);
       else navigate(next);
       return;
     }
     const result = await registerUser({ ...form, accountType });
+    setForm((current) => ({ ...current, password: '', confirmPassword: '' }));
     if (!result.ok) setError(result.message);
     else if (wooMode && result.user?.role === 'admin') window.location.assign(wooConfig.adminUrl);
     else if (result.pending) setPending(true);
@@ -270,13 +274,13 @@ function AuthPage() {
 }
 
 function AccountPage() {
-  const { shopper, orders, logoutUser, wooMode, wooConfig } = useIren();
+  const { shopper, orders, logoutUser, wooMode, wooConfig, wooOrdersError } = useIren();
   const navigate = useNavigate();
   if (!shopper.isAuthenticated) return <div className="nx-container nx-page"><div className="nx-account-guest"><span><User size={28} /></span><h1>به حساب ایرن خوش آمدید</h1><p>برای دیدن سفارش‌ها و فعال شدن قیمت همکار، وارد شوید یا حساب بسازید.</p><div><Link className="nx-button nx-button-dark" to="/login">ورود به حساب</Link><Link className="nx-button nx-button-soft" to="/register">ثبت‌نام</Link></div></div></div>;
-  const myOrders = orders.filter((order) => (shopper.username && order.owner === shopper.username) || order.customer === shopper.name);
+  const myOrders = wooMode ? orders : orders.filter((order) => (shopper.username && order.owner === shopper.username) || order.customer === shopper.name);
   const roleLabel = shopper.role === 'admin' ? 'مدیر وردپرس' : shopper.role === 'colleague' ? 'همکار تاییدشده' : shopper.role === 'pending' ? 'در انتظار تایید' : shopper.role === 'rejected' ? 'رد شده' : 'کاربر عادی';
   const logout = async () => { await logoutUser(); navigate('/'); };
-  return <div className="nx-container nx-page nx-account-page"><div className="nx-page-heading"><span className="nx-kicker">حساب کاربری</span><h1>حساب من</h1></div><section className="nx-profile-card"><div className="nx-profile-avatar">{shopper.name?.charAt(0) || 'ا'}</div><div className="nx-profile-info"><span className="nx-kicker">{roleLabel}</span><h2>{shopper.name}</h2><p dir="ltr">{shopper.email || shopper.username}</p>{shopper.role === 'pending' && <div className="nx-status-note">درخواست همکاری شما در انتظار تایید مدیریت است.</div>}{shopper.role === 'rejected' && <div className="nx-status-note nx-status-error">درخواست همکاری شما رد شده است؛ برای پیگیری با پشتیبانی تماس بگیرید.</div>}{shopper.role === 'colleague' && <div className="nx-status-note nx-status-success">قیمت عمده برای شما فعال است.</div>}</div><button className="nx-button nx-button-soft" onClick={logout}>خروج از حساب</button></section><div className="nx-account-grid"><section className="nx-account-panel"><div className="nx-panel-heading"><h2>سفارش‌های من</h2><Link to="/shop">خرید جدید <ArrowLeft size={14} /></Link></div>{myOrders.length ? myOrders.map((order) => <div className="nx-order-row" key={order.id}><div><strong>{order.id}</strong><small>{order.date}</small></div><span>{order.type === 'wholesale' ? 'عمده' : 'تکی'}{order.paymentStatus && <em className={`nx-account-payment ${order.paymentStatus}`}>{order.paymentStatus === 'approved' ? 'پرداخت تأیید شده' : order.paymentStatus === 'rejected' ? 'رسید رد شده' : order.paymentStatus === 'reviewing' ? 'رسید در بررسی' : 'در انتظار پرداخت'}</em>}</span><b>{formatIrenPrice(order.total)}</b></div>) : <p className="nx-muted">سفارشی ثبت نشده است.</p>}{myOrders.length > 0 && <div className="nx-account-order-actions">{myOrders.map((order) => <Link key={order.id} to={`/payment/${order.id}`}>پرداخت و رسید <b dir="ltr">{order.id}</b> <ArrowLeft size={14} /></Link>)}</div>}</section><section className="nx-account-panel"><h2>دسترسی سریع</h2><Link className="nx-support-quick-link" to="/support"><Headphones size={18} /> پشتیبانی آنلاین و چت <ArrowLeft size={15} /></Link><div className="nx-account-links">{wooMode && shopper.role === 'admin' && <a href={wooConfig.adminUrl}>پنل مدیریت وردپرس <ArrowLeft size={15} /></a>}<Link to="/shop"><ShoppingBag size={18} /> مشاهده محصولات <ArrowLeft size={15} /></Link>{shopper.role === 'colleague' && <Link to="/shop"><Briefcase size={18} /> قیمت‌های عمده <ArrowLeft size={15} /></Link>}<Link to="/register?type=colleague"><Users size={18} /> همکاری با ایرن <ArrowLeft size={15} /></Link></div></section></div></div>;
+  return <div className="nx-container nx-page nx-account-page"><div className="nx-page-heading"><span className="nx-kicker">حساب کاربری</span><h1>حساب من</h1></div><section className="nx-profile-card"><div className="nx-profile-avatar">{shopper.name?.charAt(0) || 'ا'}</div><div className="nx-profile-info"><span className="nx-kicker">{roleLabel}</span><h2>{shopper.name}</h2><p dir="ltr">{shopper.email || shopper.username}</p>{shopper.role === 'pending' && <div className="nx-status-note">درخواست همکاری شما در انتظار تایید مدیریت است.</div>}{shopper.role === 'rejected' && <div className="nx-status-note nx-status-error">درخواست همکاری شما رد شده است؛ برای پیگیری با پشتیبانی تماس بگیرید.</div>}{shopper.role === 'colleague' && <div className="nx-status-note nx-status-success">قیمت عمده برای شما فعال است.</div>}</div><button className="nx-button nx-button-soft" onClick={logout}>خروج از حساب</button></section><div className="nx-account-grid"><section className="nx-account-panel"><div className="nx-panel-heading"><h2>سفارش‌های من</h2><Link to="/shop">خرید جدید <ArrowLeft size={14} /></Link></div>{wooMode && wooOrdersError && <div className="nx-form-error" role="alert">{wooOrdersError}</div>}{myOrders.length ? myOrders.map((order) => <div className="nx-order-row" key={order.id}><div><strong>{order.id}</strong><small>{order.date}</small></div><span>{order.type === 'wholesale' ? 'عمده' : 'تکی'}{order.paymentStatus && <em className={`nx-account-payment ${order.paymentStatus}`}>{order.paymentStatus === 'approved' ? 'پرداخت تأیید شده' : order.paymentStatus === 'rejected' ? 'رسید رد شده' : order.paymentStatus === 'reviewing' ? 'رسید در بررسی' : 'در انتظار پرداخت'}</em>}</span><b>{formatIrenPrice(order.total)}</b></div>) : <p className="nx-muted">سفارشی ثبت نشده است.</p>}{!wooMode && myOrders.length > 0 && <div className="nx-account-order-actions">{myOrders.map((order) => <Link key={order.id} to={`/payment/${order.id}`}>پرداخت و رسید <b dir="ltr">{order.id}</b> <ArrowLeft size={14} /></Link>)}</div>}</section><section className="nx-account-panel"><h2>دسترسی سریع</h2><Link className="nx-support-quick-link" to="/support"><Headphones size={18} /> پشتیبانی آنلاین و چت <ArrowLeft size={15} /></Link><div className="nx-account-links">{wooMode && shopper.role === 'admin' && <a href={wooConfig.adminUrl}>پنل مدیریت وردپرس <ArrowLeft size={15} /></a>}<Link to="/shop"><ShoppingBag size={18} /> مشاهده محصولات <ArrowLeft size={15} /></Link>{shopper.role === 'colleague' && <Link to="/shop"><Briefcase size={18} /> قیمت‌های عمده <ArrowLeft size={15} /></Link>}<Link to="/register?type=colleague"><Users size={18} /> همکاری با ایرن <ArrowLeft size={15} /></Link></div></section></div></div>;
 }
 
 function ColleaguePage() {
@@ -301,12 +305,12 @@ function WooAdminRedirect() {
 
 function AppContent() {
   const { pathname } = useLocation();
-  const { wooMode } = useIren();
+  const { wooMode, wooRuntime } = useIren();
   const hashAdmin = window.location.hash === '#/admin' || window.location.hash.startsWith('#/admin/');
-  if (wooMode && (pathname.startsWith('/admin') || hashAdmin)) return <WooAdminRedirect />;
+  if ((wooMode || wooRuntime) && (pathname.startsWith('/admin') || hashAdmin)) return <WooAdminRedirect />;
   return pathname.startsWith('/admin') ? <AdminRoutes /> : <PublicRoutes />;
 }
 
 export default function IrenApp() {
-  return <IrenProvider><WooCommerceBridge><ScrollToTop /><AppContent /><IrenToast /></WooCommerceBridge></IrenProvider>;
+  return <IrenProvider><WooCommerceBridge><ScrollToTop /><IrenSeo /><AppContent /><IrenToast /></WooCommerceBridge></IrenProvider>;
 }

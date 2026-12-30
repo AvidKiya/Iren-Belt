@@ -15,10 +15,11 @@ const appRoot = appBase.replace(/\/$/, '');
 const isIndexFile = /\/index\.html?$/i.test(location.pathname);
 const isAppRoot = location.pathname === appBase || location.pathname === appRoot || isIndexFile;
 const hasHashRoute = location.hash.startsWith('#/');
+const routerPreference = window.IREN_WOO?.router;
 // Static WordPress hosting commonly uses /iren-store/#/shop. Keep that style
-// at the app root, while retaining BrowserRouter for direct /iren-store/shop
-// URLs and ordinary section anchors such as /iren-store/#categories.
-const useHashRouter = hasHashRoute || (isAppRoot && !location.hash && (appBase !== '/' || isIndexFile));
+// by default, while allowing a host to opt into clean BrowserRouter URLs.
+const useHashRouter = routerPreference === 'hash'
+  || (routerPreference !== 'browser' && (hasHashRoute || (isAppRoot && !location.hash && (appBase !== '/' || isIndexFile))));
 const Router = useHashRouter ? HashRouter : BrowserRouter;
 const basename = useHashRouter ? '/' : getIrenAppBasename(location);
 

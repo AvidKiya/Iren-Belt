@@ -1,0 +1,12 @@
+# Iren Belt storefront
+User-agent: *
+Allow: /
+Disallow: /wp-admin/
+Disallow: /wp-json/
+Disallow: /~kiyaco24/iren-store/admin
+Disallow: /~kiyaco24/iren-store/checkout
+Disallow: /~kiyaco24/iren-store/my-account
+Disallow: /~kiyaco24/iren-store/payment
+
+# Replace this URL with the final HTTPS domain before launch.
+Sitemap: https://linux522.centraldnserver.com/~kiyaco24/iren-store/sitemap.xml
