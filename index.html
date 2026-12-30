@@ -1,6 +1,26 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
   <head>
+    <base href="%BASE%" />
+    <script>
+      /*
+       * The storefront runs on the hash router inside a WordPress sub-folder.
+       * A shared clean link such as "/iren-store/product/classic-brown" is
+       * folded into the hash form before the bundles are requested, so the
+       * assets keep resolving from the install folder.
+       */
+      (function () {
+        try {
+          if (document.querySelector('base')?.getAttribute('href') !== './') return;
+          var path = window.location.pathname;
+          var match = path.match(/^(.*\/iren-store)(?:\/|$)/i);
+          var mount = match ? match[1] : '';
+          var rest = path.slice(mount.length);
+          if (!rest || rest === '/' || rest === '/index.html') return;
+          window.location.replace(mount + '/#' + (rest.charAt(0) === '/' ? rest : '/' + rest));
+        } catch (error) { /* The storefront still loads without the redirect. */ }
+      })();
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f5f5f7" />
@@ -20,7 +40,11 @@
     <meta name="twitter:description" content="فروشگاه کمربند ایرن؛ خرید تکی و همکاری عمده با قیمت اختصاصی." />
     <meta name="twitter:image" content="https://linux522.centraldnserver.com/~kiyaco24/iren-store/og-image.png" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./images/iren-belt-logo-premium.png" />
+    <link rel="preload" href="./fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./fonts/vazirmatn-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <title>کمربند ایرن | خرید تکی و همکاری عمده</title>
     <script>
       try {

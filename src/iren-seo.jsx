@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useIren } from './iren-store.jsx';
-import { getIrenAppBase, getWooRuntimeConfig, irenAsset } from './iren-woo-api.js';
+import { getIrenMountBase, getWooRuntimeConfig, irenAsset } from './iren-woo-api.js';
 
 const DEFAULT_DESCRIPTION = 'فروشگاه کمربند ایرن؛ خرید تکی و همکاری عمده با قیمت اختصاصی و پرداخت امن.';
 const PRIVATE_ROUTES = ['/cart', '/checkout', '/login', '/register', '/my-account', '/payment', '/admin'];
@@ -40,8 +40,8 @@ function absoluteUrl(value, location) {
 
 /** Clean URLs are used for canonicals and sitemaps; hash preview URLs are not canonical. */
 export function getIrenCanonicalUrl(location, routeLocation, configuredSiteUrl = '') {
-  const appBase = getIrenAppBase(location);
-  let siteUrl = configuredSiteUrl || `${location.origin || ''}${appBase}`;
+  const mountBase = getIrenMountBase(location);
+  let siteUrl = configuredSiteUrl || `${location.origin || ''}${mountBase}`;
   try {
     const parsed = new URL(siteUrl, location.origin);
     siteUrl = parsed.href;
@@ -132,13 +132,13 @@ export default function IrenSeo() {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
     const browserLocation = window.location;
     const runtime = getWooRuntimeConfig(browserLocation);
-    const configuredSiteUrl = wooConfig?.siteUrl || runtime.siteUrl || `${browserLocation.origin}${getIrenAppBase(browserLocation)}`;
+    const configuredSiteUrl = wooConfig?.siteUrl || runtime.siteUrl || `${browserLocation.origin}${getIrenMountBase(browserLocation)}`;
     const canonical = getIrenCanonicalUrl(browserLocation, location, configuredSiteUrl);
     const content = contentForRoute(location.pathname, location.search, products, settings, categories);
     const siteName = text(settings.siteName, 'Iren Belt');
     const title = content.title || `${siteName} | کمربند ایرن`;
     const description = truncate(content.description || settings.seoDescription || DEFAULT_DESCRIPTION, 160);
-    const image = absoluteUrl(irenAsset(content.product?.image || settings.logoImage || '/images/iren-hero-banner-logo.png', browserLocation), browserLocation);
+    const image = absoluteUrl(irenAsset(content.product?.image || settings.logoImage || '/images/iren-hero-banner-logo.jpg', browserLocation), browserLocation);
     const isProduct = Boolean(content.product);
     const robots = content.noindex ? 'noindex,follow' : 'index,follow';
 

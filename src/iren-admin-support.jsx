@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, CheckCircle, ChevronLeft, Clock, CreditCard, FileImage, Headphones, Image as ImageIcon, MessageCircle, Paperclip, Send, Trash2, X } from 'lucide-react';
 import { formatIrenPrice, useIren } from './iren-store.jsx';
-import { readSupportAttachment, SupportAttachment } from './iren-support.jsx';
+import { readSupportAttachment, SupportAttachment } from './iren-support-core.jsx';
 
 const paymentLabels = { awaiting_payment: 'منتظر واریز', reviewing: 'در انتظار بررسی', approved: 'تأیید شده', rejected: 'رد شده' };
 const ticketLabels = { open: 'در انتظار پاسخ مدیر', pending: 'در انتظار پاسخ کاربر', closed: 'بسته شده' };

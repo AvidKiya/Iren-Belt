@@ -20,9 +20,32 @@ export function getIrenAppBase(location = defaultLocation()) {
   return match ? `${match[1]}/` : '/';
 }
 
+/**
+ * The folder that physically holds index.html.
+ *
+ * A deep link such as "/product/classic-brown" must not be mistaken for the
+ * install folder, so the first path segment is compared with the known routes.
+ */
+const IREN_ROUTE_SEGMENTS = [
+  'shop', 'product', 'cart', 'checkout', 'support', 'login', 'register',
+  'my-account', 'colleague-request', 'payment', 'admin', 'index.html',
+];
+
+/** Mount folder of the storefront, used for assets, router base and canonical URL. */
+export function getIrenMountBase(location = defaultLocation()) {
+  const pathname = location?.pathname || '/';
+  const match = pathname.match(/^(.*\/iren-store)(?:\/|$)/i);
+  if (match) return `${match[1]}/`;
+  const first = (pathname.split('/').filter(Boolean)[0] || '').toLowerCase();
+  if (!first) return '/';
+  if (IREN_ROUTE_SEGMENTS.includes(first)) return '/';
+  if (/\.[a-z0-9]+$/i.test(first)) return '/';
+  return `/${first}/`;
+}
+
 /** BrowserRouter basename for both /iren-store/ and WordPress subdirectories. */
 export function getIrenAppBasename(location = defaultLocation()) {
-  const base = getIrenAppBase(location);
+  const base = getIrenMountBase(location);
   return base === '/' ? '/' : trimTrailingSlash(base);
 }
 
@@ -32,7 +55,7 @@ export function irenAsset(path, location = defaultLocation()) {
   if (/^(?:javascript|vbscript):/i.test(value)) return '';
   if (/^(?:https?:)?\/\//i.test(value) || /^(?:data|blob):/i.test(value)) return value;
   const match = value.match(/^\/?images\/(.*)$/i);
-  return match ? `${getIrenAppBase(location)}images/${match[1]}` : value;
+  return match ? `${getIrenMountBase(location)}images/${match[1]}` : value;
 }
 
 export function safeIrenExternalUrl(value) {

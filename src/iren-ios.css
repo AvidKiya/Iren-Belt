@@ -17,14 +17,14 @@ html { background: var(--iren-bg); scroll-padding-top: 100px; }
 body {
   background: var(--iren-bg);
   color: var(--iren-ink);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Vazirmatn", Tahoma, Arial, sans-serif;
+  font-family: var(--nx-font);
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 .iren-site-header, .iren-site-footer, .iren-site-header *, .iren-site-footer *,
 .iren-product-page, .iren-shop-page, .iren-admin-shell, .iren-admin-login {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Vazirmatn", Tahoma, Arial, sans-serif;
+  font-family: var(--nx-font);
 }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button { touch-action: manipulation; }
@@ -90,7 +90,7 @@ button:active { transform: scale(.98); }
   box-shadow: 0 20px 55px rgba(0, 0, 0, .17);
 }
 .iren-hero-grid { width: 100%; min-height: 420px; margin: 0; padding: 48px 44px; }
-.iren-hero h1 { letter-spacing: -.045em; }
+.iren-hero h1 { line-height: var(--nx-leading-tight); }
 .iren-hero p { line-height: 1.95; }
 .iren-hero-logo-image { filter: drop-shadow(0 22px 30px rgba(0, 0, 0, .4)); }
 .iren-benefits {
@@ -383,8 +383,8 @@ button:active { transform: scale(.98); }
   .iren-product-image { border-radius: 15px; }
   .iren-product-info { padding: 10px 5px 5px; }
   .iren-product-info h3 { font-size: .82rem; }
-  .iren-product-price strong { font-size: .8rem; }
-  .iren-product-actions .iren-button { min-height: 36px; padding: 6px 8px; font-size: .68rem; }
+  .iren-product-price strong { font-size: var(--nx-text-xs); }
+  .iren-product-actions .iren-button { min-height: 36px; padding: 6px 8px; font-size: var(--nx-text-xs); }
   .iren-wholesale-banner { width: calc(100% - 24px); border-radius: 24px; }
   .iren-wholesale-banner-inner { display: block; padding: 24px 20px; }
   .iren-wholesale-banner h2 { font-size: 1.5rem; }
@@ -406,12 +406,12 @@ button:active { transform: scale(.98); }
   .iren-shop-layout { grid-template-columns: 1fr; padding-block: 20px 35px; }
   .iren-shop-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 12px; }
   .iren-shop-sidebar h2, .iren-side-search { grid-column: 1 / -1; }
-  .iren-shop-sidebar > button { padding: 9px; font-size: .72rem; }
+  .iren-shop-sidebar > button { padding: 9px; font-size: var(--nx-text-sm); }
   .iren-product-detail { grid-template-columns: 1fr; gap: 22px; padding: 14px; border-radius: 24px; }
   .iren-product-summary { padding: 8px 6px 14px; }
   .iren-product-summary h1 { font-size: 1.55rem; }
   .iren-detail-buy { flex-wrap: wrap; }
-  .iren-detail-buy > .iren-button { min-width: 180px; padding-inline: 14px; font-size: .8rem; }
+  .iren-detail-buy > .iren-button { min-width: 180px; padding-inline: 14px; font-size: var(--nx-text-xs); }
   .iren-detail-assurance { flex-direction: column; gap: 8px; }
   .iren-cart-layout, .iren-checkout-layout { grid-template-columns: 1fr; gap: 18px; }
   .iren-cart-summary { position: static; }
@@ -475,9 +475,9 @@ button:active { transform: scale(.98); }
     border-radius: 999px;
     background: var(--iren-gold);
     color: #111;
-    font-size: .58rem;
+    font-size: var(--nx-text-2xs);
   }
-  .iren-mobile-tabbar small { font-size: .62rem; line-height: 1.2; }
+  .iren-mobile-tabbar small { font-size: .77rem; line-height: 1.2; }
   .iren-toast { right: 14px; bottom: calc(88px + env(safe-area-inset-bottom)); left: 14px; text-align: center; }
 
   .iren-admin-sidebar { width: 190px; }
@@ -493,9 +493,9 @@ button:active { transform: scale(.98); }
   .iren-header-main { height: 64px; }
   .iren-primary-nav { top: 72px; }
   .iren-hero h1 { font-size: 2.25rem; }
-  .iren-hero p { font-size: .84rem; }
+  .iren-hero p { font-size: var(--nx-text-sm); }
   .iren-section-heading { align-items: center; }
-  .iren-section-heading > a { font-size: .7rem; }
+  .iren-section-heading > a { font-size: .82rem; }
   .iren-product-grid { gap: 10px; }
   .iren-product-info h3 { font-size: .78rem; }
   .iren-product-price small { display: none; }

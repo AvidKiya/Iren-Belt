@@ -127,7 +127,19 @@ domain-root/             ← robots.txt و sitemap.xml برای ریشه دام�
 </IfModule>
 ```
 
-برای فعال‌کردن BrowserRouter در نسخه تولیدی، قبل از script module در `iren-store/index.html` این تنظیم را با دامنه واقعی قرار دهید (مقدار `siteUrl` را تغییر دهید):
+قانون rewrite بالا صفحه را به `index.html` می‌رساند. چون اپ به‌صورت پیش‌فرض با hash router اجرا می‌شود، یک لینک تمیز مثل `/iren-store/product/classic-brown` باید قبل از سرو شدن صفحه به فرم hash تبدیل شود؛ این کار در `public/.htaccess` انجام می‌شود:
+
+```apache
+RewriteRule ^(shop|product|cart|checkout|support|login|register|my-account|colleague-request|payment|admin)(/.*)?$ ./#/$1$2 [R=302,L]
+```
+
+اگر هاست این قانون را اجرا نکند، خود اپ هم در `index.html` لینک تمیز را به فرم hash منتقل می‌کند؛ پس بازدیدکننده در هر دو حالت به صفحهٔ درست می‌رسد.
+
+برای فعال‌کردن BrowserRouter در نسخه تولیدی، دو کار لازم است: اول بیلد با base مطلق گرفته شود و بعد تنظیم زیر قبل از script module در `iren-store/index.html` قرار گیرد (مقدار `siteUrl` را تغییر دهید):
+
+```bash
+npm run build:root   # به‌جای npm run build — مسیرهای دارایی را مطلق می‌سازد
+```
 
 ```html
 <script>
@@ -138,7 +150,9 @@ domain-root/             ← robots.txt و sitemap.xml برای ریشه دام�
 </script>
 ```
 
-بدون این تنظیم، رفتار hash preview برای سازگاری حفظ می‌شود. اگر از hash preview استفاده می‌کنید، آن را فقط برای تست در نظر بگیرید؛ hash برای canonical/sitemap مناسب نیست و باید clean URLs را قبل از لانچ فعال کنید.
+بدون این تنظیم، رفتار hash برای سازگاری حفظ می‌شود. اگر از hash استفاده می‌کنید، آن را فقط برای تست در نظر بگیرید؛ hash برای canonical/sitemap مناسب نیست و باید clean URLs را قبل از لانچ فعال کنید.
+
+> نکته: در حالت `router: 'browser'` حتماً `npm run build:root` را استفاده کنید. در بیلد نسبی (پیش‌فرض) مسیر دارایی‌ها نسبی به پوشهٔ نصب هستند و در آدرس‌های تمیز عمیق مثل `/product/classic-brown` پیدا نمی‌شوند.
 
 ## ۹. دامنه، ایمیل و cron
 

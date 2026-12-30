@@ -1,0 +1,82 @@
+/* Iren Belt — accessibility layer.
+ *
+ * Loaded last so these rules win over the component stylesheets: a visible
+ * keyboard focus ring, a skip link for the main content, and a reduced-motion
+ * mode that respects the operating-system setting.
+ */
+
+:focus-visible {
+  outline: 2px solid var(--nx-gold);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Never remove the ring without replacing it. */
+:focus:not(:focus-visible) { outline: none; }
+
+.nx-skip-link {
+  position: fixed;
+  top: 10px;
+  right: 50%;
+  z-index: 400;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--nx-button-bg);
+  color: var(--nx-button-text);
+  font-size: var(--nx-text-sm);
+  font-weight: 700;
+  transform: translate(50%, -220%);
+  transition: transform .18s ease;
+}
+
+.nx-skip-link:focus {
+  transform: translate(50%, 0);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
+}
+
+/* Long Persian words and prices should never overflow their container. */
+.nx-container, .nx-page { overflow-wrap: break-word; }
+
+/* Inputs keep a readable height even with the larger Persian type scale. */
+input, select, textarea { font-family: var(--nx-font); }
+
+/* Numbers, emails and order ids stay in the Latin direction. */
+[dir='ltr'] { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .nx-header, .nx-footer, .nx-tabbar, .nx-skip-link, .nx-toast { display: none !important; }
+  body { background: #fff; color: #000; }
+}
+
+/* --------------------------------------------------- recoverable error state */
+.nx-error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46vh;
+  padding-block: 60px;
+  text-align: center;
+}
+
+.nx-error-state h2 { margin: 8px 0 0; font-size: var(--nx-text-xl); }
+
+.nx-error-state p {
+  max-width: 46ch;
+  margin: 0 0 14px;
+  color: var(--nx-muted);
+  font-size: var(--nx-text-sm);
+  line-height: var(--nx-leading-relaxed);
+}
+
+.nx-error-icon { background: rgba(200, 90, 70, .12); color: var(--nx-danger, #c85a46); }

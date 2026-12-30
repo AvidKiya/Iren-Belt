@@ -1,0 +1,26 @@
+# Cloudflare Pages / Workers static asset headers for the Iren Belt storefront.
+#
+# Use this file when the built app is published through Cloudflare Pages or as
+# the static asset directory of a Worker. For the HostIran + Worker topology in
+# DEPLOY-CLOUDFLARE.md, the cache rules live in the Cloudflare dashboard
+# instead, and this file is only a reference.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/images/*
+  Cache-Control: public, max-age=2592000
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(self), camera=()

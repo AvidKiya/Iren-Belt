@@ -103,7 +103,18 @@ define('ADMIN_COOKIE_PATH', '/');
 
 ### نمونهٔ Worker برای نگاشت مسیر (جایگزین Origin Rules)
 
-اگر Origin Rules در پلن شما نیست یا به کنترل بیشتری نیاز دارید، این Worker را در `Workers & Pages → Workers` بسازید و به دامنهٔ نهایی وصل کنید:
+اگر Origin Rules در پلن شما نیست یا به کنترل بیشتری نیاز دارید، این Worker را در `Workers & Pages → Workers` بسازید و به دامنهٔ نهایی وصل کنید.
+
+یا همان Worker را از ریشهٔ مخزن منتشر کنید؛ فایل `wrangler.toml` نام Worker
+(`iren-belt`)، مسیر اسکریپت و مبدأ هاست را مشخص کرده است:
+
+```bash
+npx wrangler deploy
+```
+
+در Cloudflare Workers Builds (اتصال GitHub) فرمان deploy را روی `npx wrangler deploy`
+بگذارید و فرمان build را خالی بگذارید؛ این Worker مرحلهٔ build ندارد. برای تغییر
+هاست مبدأ فقط `ORIGIN_HOST` را در `wrangler.toml` عوض کنید.
 
 ```js
 export default {
@@ -154,7 +165,13 @@ export default {
 </IfModule>
 ```
 
-۲. در `iren-store/index.html` قبل از اسکریپت module این تنظیم را بگذارید و `siteUrl` را با دامنهٔ نهایی جایگزین کنید:
+۲. بیلد را با base مطلق بگیرید تا مسیر دارایی‌ها در آدرس‌های تمیز عمیق (مثل `/product/classic-brown`) پیدا شوند:
+
+```bash
+npm run build:root   # به‌جای npm run build
+```
+
+۳. در `iren-store/index.html` قبل از اسکریپت module این تنظیم را بگذارید و `siteUrl` را با دامنهٔ نهایی جایگزین کنید:
 
 ```html
 <script>
@@ -164,6 +181,8 @@ export default {
   });
 </script>
 ```
+
+> اگر اپ در پوشهٔ زیر‌فولدری وردپرس می‌ماند و `router: 'browser'` را فعال نمی‌کنید، از بیلد پیش‌فرض (`npm run build`) و hash router استفاده کنید. قانون `.htaccess` لینک‌های تمیز را به فرم hash تبدیل می‌کند تا بازدیدکننده به صفحهٔ درست برسد.
 
 ۳. در Cloudflare، `example.com/iren-store/shop` باید به همان origin و مسیر برسد (قاعدهٔ مسیر بخش ۱ این را پوشش می‌دهد).
 
