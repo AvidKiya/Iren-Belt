@@ -49,6 +49,18 @@ npm run build
 | `dist/robots.txt` | ریشه دامنه، معمولاً `public_html/robots.txt` | بعد از جایگزینی دامنه و sitemap نهایی؛ روی robots موجود SEO plugin بازنویسی نکنید |
 | `dist/sitemap.xml` | `public_html/sitemap.xml` یا مسیر اعلام‌شده در robots | فقط URLهای canonical و محصولات منتشرشده را نگه دارید |
 
+### بستهٔ آمادهٔ آپلود
+
+`release/iren-belt-storefront.zip` خروجی build فعلی را با دو مقصد جدا بسته‌بندی می‌کند و دستورالعمل داخل `README-UPLOAD.txt` قرار دارد:
+
+```text
+README-UPLOAD.txt        ← همین راهنما و چک‌لیست
+iren-store/              ← محتوای app: index.html، assets/، images/، favicon.svg، og-image.png
+domain-root/             ← robots.txt و sitemap.xml برای ریشه دامنه
+```
+
+در `iren-store/assets/` فقط دو bundleای قرار می‌گیرند که در `index.html` مرجع شده‌اند؛ bundleهای قدیمی `dist/assets` عمداً داخل بسته نیستند. بعد از آپلود، `README-UPLOAD.txt` را بخوانید و مسیرهای REST را تست کنید.
+
 اگر دامنه نهایی متفاوت است، `window.IREN_WOO.siteUrl`، canonical/OG URLهای استاتیک `index.html` و URLهای `robots.txt`/`sitemap.xml` را به HTTPS دامنه نهایی تغییر دهید. `robots.txt` و `sitemap.xml` در ریشه دامنه برای موتورهای جستجو خوانده می‌شوند؛ قرار دادن آن‌ها فقط داخل `iren-store` کافی نیست.
 
 ## ۴. تنظیمات لازم در WordPress و WooCommerce
