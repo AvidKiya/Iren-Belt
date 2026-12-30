@@ -1,0 +1,530 @@
+/* Iren Belt — soft, rounded, iOS-inspired interface layer. */
+:root {
+  --iren-bg: #f5f5f7;
+  --iren-card: #ffffff;
+  --iren-ink: #111113;
+  --iren-muted: #7c7c83;
+  --iren-border: #e7e7ec;
+  --iren-gold: #b88a3c;
+  --iren-gold-dark: #8e672a;
+  --iren-radius: 24px;
+  --iren-radius-sm: 16px;
+  --iren-shadow: 0 14px 40px rgba(20, 20, 25, .08);
+  --iren-shadow-soft: 0 5px 20px rgba(20, 20, 25, .055);
+}
+
+html { background: var(--iren-bg); scroll-padding-top: 100px; }
+body {
+  background: var(--iren-bg);
+  color: var(--iren-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Vazirmatn", Tahoma, Arial, sans-serif;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.iren-site-header, .iren-site-footer, .iren-site-header *, .iren-site-footer *,
+.iren-product-page, .iren-shop-page, .iren-admin-shell, .iren-admin-login {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Vazirmatn", Tahoma, Arial, sans-serif;
+}
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button { touch-action: manipulation; }
+button:active { transform: scale(.98); }
+.iren-container { width: min(1180px, calc(100% - 40px)); }
+.iren-eyebrow { color: var(--iren-gold-dark); font-weight: 700; }
+
+/* Controls feel like native mobile controls: pill shapes and generous targets. */
+.iren-button {
+  min-height: 48px;
+  padding: 11px 24px;
+  border-radius: 999px;
+  font-size: .85rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .09);
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.iren-button:hover { box-shadow: 0 7px 18px rgba(0, 0, 0, .12); }
+.iren-button-small { min-height: 38px; padding: 7px 16px; font-size: .78rem; }
+.iren-button-danger { border-radius: 999px; }
+.iren-text-link { border-radius: 8px; }
+.iren-menu-backdrop { display: none; }
+.iren-header-action, .iren-menu-toggle { transition: background .18s ease, transform .18s ease; }
+.iren-header-action:active, .iren-menu-toggle:active { transform: scale(.94); }
+
+/* Translucent navigation bar. */
+.iren-site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, .88);
+  border-bottom: 1px solid rgba(220, 220, 226, .75);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+.iren-header-main { height: 76px; }
+.iren-logo img { width: 52px; height: 52px; }
+.iren-logo span { font-size: 1.1rem; }
+.iren-primary-nav a { border-radius: 10px; }
+.iren-primary-nav a:after { height: 3px; border-radius: 99px; bottom: -6px; }
+.iren-header-search {
+  padding-inline: 10px;
+  border: 1px solid var(--iren-border);
+  border-radius: 999px;
+  background: var(--iren-bg);
+}
+.iren-header-search input { width: 125px; }
+.iren-header-action {
+  min-height: 38px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: var(--iren-bg);
+}
+.iren-menu-toggle { width: 42px; height: 42px; border-radius: 50%; background: var(--iren-bg); }
+
+/* Hero becomes a premium rounded card rather than a hard-edged banner. */
+.iren-hero {
+  width: min(1180px, calc(100% - 36px));
+  margin: 18px auto 0;
+  border-radius: 32px;
+  background: linear-gradient(135deg, #111113, #292929);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, .17);
+}
+.iren-hero-grid { width: 100%; min-height: 420px; margin: 0; padding: 48px 44px; }
+.iren-hero h1 { letter-spacing: -.045em; }
+.iren-hero p { line-height: 1.95; }
+.iren-hero-logo-image { filter: drop-shadow(0 22px 30px rgba(0, 0, 0, .4)); }
+.iren-benefits {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid var(--iren-border);
+  border-radius: 26px;
+  background: var(--iren-card);
+  box-shadow: var(--iren-shadow-soft);
+}
+.iren-benefits > div { padding: 14px 20px; }
+.iren-section { padding-block: 42px; }
+.iren-section-heading { margin-bottom: 22px; }
+.iren-section-heading h2, .iren-about-preview h2 { font-size: 1.55rem; }
+.iren-section-heading > a { border-bottom: 0; }
+
+/* Rounded category and product cards. */
+.iren-category-grid { gap: 14px; }
+.iren-category-card {
+  min-height: 120px;
+  padding: 20px;
+  border: 1px solid var(--iren-border);
+  border-radius: 22px;
+  background: var(--iren-card);
+  box-shadow: var(--iren-shadow-soft);
+}
+.iren-category-card:hover { border-color: var(--iren-ink); }
+.iren-product-grid { gap: 24px 18px; }
+.iren-product-card {
+  min-width: 0;
+  padding: 10px;
+  overflow: hidden;
+  border: 1px solid var(--iren-border);
+  border-radius: 24px;
+  background: var(--iren-card);
+  box-shadow: var(--iren-shadow-soft);
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+.iren-product-card:hover { transform: translateY(-4px); box-shadow: var(--iren-shadow); }
+.iren-product-image { border-radius: 18px; background: #f1f1f3; }
+.iren-product-info { padding: 12px 7px 7px; }
+.iren-product-info h3 { font-size: .88rem; }
+.iren-product-badge { padding: 5px 10px; border-radius: 999px; }
+.iren-product-actions .iren-button { width: 100%; }
+.iren-wholesale-banner {
+  width: min(1180px, calc(100% - 36px));
+  margin: 20px auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 28px;
+  background: linear-gradient(135deg, #f4efe5, #fff);
+}
+.iren-wholesale-banner-inner { width: 100%; margin: 0; padding: 34px; }
+.iren-about-preview {
+  padding: 30px;
+  border: 1px solid var(--iren-border);
+  border-radius: 26px;
+  background: var(--iren-card);
+  box-shadow: var(--iren-shadow-soft);
+}
+
+/* Footer and inner pages use the same soft card language. */
+.iren-site-footer {
+  width: min(1180px, calc(100% - 36px));
+  margin: 30px auto 0;
+  padding-top: 38px;
+  border-radius: 30px 30px 0 0;
+}
+.iren-social-links a { border-radius: 999px; }
+.iren-page-hero {
+  width: min(1180px, calc(100% - 36px));
+  margin: 18px auto 0;
+  padding: 28px 32px;
+  border: 1px solid var(--iren-border);
+  border-radius: 26px;
+  background: linear-gradient(135deg, #f4efe5, #fff);
+}
+.iren-page-hero h1 { font-size: 1.9rem; }
+.iren-shop-layout { padding-block: 28px 50px; }
+.iren-shop-sidebar {
+  padding: 16px;
+  border: 1px solid var(--iren-border);
+  border-radius: 22px;
+  background: var(--iren-card);
+  box-shadow: var(--iren-shadow-soft);
+}
+.iren-shop-sidebar > button {
+  margin-bottom: 4px;
+  padding: 10px 12px;
+  border-bottom: 0;
+  border-radius: 12px;
+}
+.iren-shop-sidebar > button.active { background: var(--iren-ink); color: #fff; }
+.iren-side-search input, .iren-side-search button, .iren-shop-toolbar select { border-radius: 12px; }
+.iren-pagination button { border-radius: 50%; }
+.iren-pagination button.active { border-radius: 50%; }
+
+/* Product, cart and forms. */
+.iren-product-detail {
+  gap: 32px;
+  padding: 24px;
+  border: 1px solid var(--iren-border);
+  border-radius: 28px;
+  background: var(--iren-card);
+  box-shadow: var(--iren-shadow-soft);
+}
+.iren-main-image { border-radius: 20px; background: #f1f1f3; }
+.iren-thumbnails button { border-radius: 14px; }
+.iren-product-summary { padding: 10px 7px; }
+.iren-product-summary h1 { font-size: 1.9rem; }
+.iren-color-options button {
+  min-height: 40px;
+  padding: 7px 16px;
+  border-radius: 999px;
+}
+.iren-color-options button.active { box-shadow: 0 4px 12px rgba(0, 0, 0, .12); }
+.iren-wholesale-notice { border-radius: 14px; }
+.iren-quantity { height: 48px; border-radius: 999px; background: var(--iren-bg); }
+.iren-quantity button { width: 38px; border-radius: 50%; }
+.iren-page-container { padding-block: 28px 50px; }
+.iren-page-heading h1 { font-size: 1.75rem; }
+.iren-empty, .iren-cart-summary, .iren-checkout-form, .iren-request-form,
+.iren-account-card, .iren-order-success {
+  border: 1px solid var(--iren-border);
+  border-radius: 24px;
+  background: var(--iren-card);
+  box-shadow: var(--iren-shadow-soft);
+}
+.iren-empty { padding: 55px 20px; }
+.iren-cart-items { display: grid; gap: 12px; border-top: 0; }
+.iren-cart-row {
+  padding: 14px;
+  border: 1px solid var(--iren-border);
+  border-radius: 20px;
+  background: var(--iren-card);
+}
+.iren-cart-row > a img { border-radius: 14px; }
+.iren-cart-summary { padding: 22px; }
+.iren-checkout-form, .iren-request-form { padding: 26px; }
+.iren-checkout-form input, .iren-request-form input, .iren-request-form textarea,
+.iren-admin-login input, .iren-admin-form input, .iren-product-form input,
+.iren-product-form select, .iren-product-form textarea, .iren-settings-form input,
+.iren-settings-form textarea {
+  min-height: 46px;
+  border-color: #e1e1e6;
+  border-radius: 14px;
+  background: #fff;
+}
+.iren-request-form textarea, .iren-checkout-form textarea { min-height: 110px; }
+.iren-demo-warning, .iren-form-error { border-radius: 14px; }
+.iren-role-buttons button { min-height: 42px; border-radius: 999px; }
+.iren-account-orders > div {
+  margin-bottom: 8px;
+  padding: 14px;
+  border: 1px solid var(--iren-border);
+  border-radius: 16px;
+  background: var(--iren-card);
+}
+.iren-toast {
+  border-right: 0;
+  border-radius: 18px;
+  background: rgba(17, 17, 19, .94);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .2);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* Admin preview gets the same rounded, calm visual system. */
+.iren-admin-login { background: linear-gradient(135deg, #f5f5f7, #eee9df); }
+.iren-admin-login-card {
+  border: 1px solid var(--iren-border);
+  border-top: 0;
+  border-radius: 28px;
+  box-shadow: 0 20px 60px rgba(30, 25, 18, .12);
+}
+.iren-admin-shell { background: var(--iren-bg); }
+.iren-admin-sidebar nav a { border-radius: 14px; }
+.iren-admin-sidebar nav a.active { border-radius: 14px; }
+.iren-admin-topbar {
+  background: rgba(255, 255, 255, .9);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.iren-admin-stats > div, .iren-admin-panel {
+  border-radius: 22px;
+  box-shadow: var(--iren-shadow-soft);
+}
+.iren-admin-panel th { background: #f7f7f9; }
+.iren-admin-shortcuts a { border-radius: 14px; }
+.iren-status { border-radius: 999px; }
+.iren-table-actions .iren-button { border-radius: 999px; }
+.iren-admin-panel input, .iren-admin-panel select, .iren-admin-panel textarea { border-radius: 12px; }
+.iren-mobile-tabbar { display: none; }
+
+/* Tablet */
+@media (max-width: 1050px) {
+  .iren-header-main { gap: 18px; }
+  .iren-primary-nav { gap: 14px; }
+  .iren-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .iren-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .iren-hero-grid { padding: 40px 30px; }
+  .iren-admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* iPhone / mobile UX */
+@media (max-width: 800px) {
+  .iren-container { width: calc(100% - 28px); }
+  .iren-topbar { display: none; }
+  .iren-site-header { z-index: 90; }
+  .iren-menu-backdrop {
+    position: fixed;
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 40;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: rgba(0, 0, 0, .24);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .iren-header-main {
+    position: relative;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    height: 68px;
+    gap: 8px;
+  }
+  .iren-menu-toggle { display: grid; place-items: center; order: initial; }
+  .iren-logo { justify-self: center; gap: 7px; }
+  .iren-logo img { width: 44px; height: 44px; }
+  .iren-logo span { font-size: 1rem; }
+  .iren-header-actions { justify-self: end; gap: 7px; }
+  .iren-header-search { display: none; }
+  .iren-header-action {
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  .iren-header-action span { display: none; }
+  .iren-primary-nav {
+    position: fixed;
+    top: 78px;
+    right: 12px;
+    left: 12px;
+    z-index: 80;
+    display: none;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid var(--iren-border);
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .18);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+  }
+  .iren-primary-nav.is-open { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  .iren-primary-nav a { padding: 12px 14px; border-radius: 14px; font-size: .9rem; }
+  .iren-primary-nav a.active { background: var(--iren-bg); }
+  .iren-primary-nav a:after { display: none; }
+
+  .iren-hero { width: calc(100% - 24px); margin-top: 12px; border-radius: 26px; }
+  .iren-hero-grid { display: block; min-height: 0; padding: 34px 24px; }
+  .iren-hero-art { display: none; }
+  .iren-hero h1 { font-size: 2.55rem; }
+  .iren-hero p { font-size: .9rem; }
+  .iren-hero-actions { flex-direction: column; gap: 10px; margin-top: 22px; }
+  .iren-hero-actions .iren-button { width: 100%; }
+  .iren-benefits {
+    width: calc(100% - 28px);
+    grid-template-columns: 1fr;
+    padding: 10px 16px;
+    border-radius: 22px;
+  }
+  .iren-benefits > div { padding: 15px 5px; border-left: 0; border-bottom: 1px solid var(--iren-border); }
+  .iren-benefits > div:last-child { border-bottom: 0; }
+  .iren-section { padding-block: 30px; }
+  .iren-section-heading h2, .iren-about-preview h2 { font-size: 1.3rem; }
+  .iren-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .iren-category-card { min-height: 100px; padding: 16px; border-radius: 18px; }
+  .iren-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .iren-product-card { padding: 8px; border-radius: 20px; }
+  .iren-product-image { border-radius: 15px; }
+  .iren-product-info { padding: 10px 5px 5px; }
+  .iren-product-info h3 { font-size: .82rem; }
+  .iren-product-price strong { font-size: .8rem; }
+  .iren-product-actions .iren-button { min-height: 36px; padding: 6px 8px; font-size: .68rem; }
+  .iren-wholesale-banner { width: calc(100% - 24px); border-radius: 24px; }
+  .iren-wholesale-banner-inner { display: block; padding: 24px 20px; }
+  .iren-wholesale-banner h2 { font-size: 1.5rem; }
+  .iren-wholesale-banner .iren-button { margin-top: 20px; }
+  .iren-about-preview { grid-template-columns: 1fr; gap: 12px; padding: 22px; }
+  .iren-site-footer {
+    width: calc(100% - 24px);
+    margin-bottom: calc(76px + env(safe-area-inset-bottom));
+    padding-top: 30px;
+    border-radius: 26px 26px 0 0;
+  }
+  .iren-footer-grid { grid-template-columns: 1fr 1fr; gap: 25px; }
+  .iren-footer-brand { grid-column: 1 / -1; }
+  .iren-footer-bottom { display: block; }
+  .iren-footer-bottom span { display: block; margin: 4px 0; }
+
+  .iren-page-hero { width: calc(100% - 24px); margin-top: 12px; padding: 24px 20px; border-radius: 22px; }
+  .iren-page-hero h1 { font-size: 1.6rem; }
+  .iren-shop-layout { grid-template-columns: 1fr; padding-block: 20px 35px; }
+  .iren-shop-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 12px; }
+  .iren-shop-sidebar h2, .iren-side-search { grid-column: 1 / -1; }
+  .iren-shop-sidebar > button { padding: 9px; font-size: .72rem; }
+  .iren-product-detail { grid-template-columns: 1fr; gap: 22px; padding: 14px; border-radius: 24px; }
+  .iren-product-summary { padding: 8px 6px 14px; }
+  .iren-product-summary h1 { font-size: 1.55rem; }
+  .iren-detail-buy { flex-wrap: wrap; }
+  .iren-detail-buy > .iren-button { min-width: 180px; padding-inline: 14px; font-size: .8rem; }
+  .iren-detail-assurance { flex-direction: column; gap: 8px; }
+  .iren-cart-layout, .iren-checkout-layout { grid-template-columns: 1fr; gap: 18px; }
+  .iren-cart-summary { position: static; }
+  .iren-cart-row { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; padding: 12px; }
+  .iren-cart-row > a img { width: 64px; height: 64px; }
+  .iren-cart-row > .iren-quantity { grid-column: 3; grid-row: 1; }
+  .iren-cart-row > b { grid-column: 2 / -1; text-align: right; }
+  .iren-form-grid { grid-template-columns: 1fr; }
+  .iren-checkout-form, .iren-request-form { padding: 20px 16px; }
+  .iren-account-card { padding: 18px; }
+  .iren-role-buttons { flex-direction: column; }
+  .iren-role-buttons button { text-align: right; }
+  .iren-order-success { padding: 30px 18px; }
+
+  .iren-mobile-tabbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(220, 220, 226, .85);
+    background: rgba(255, 255, 255, .93);
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .06);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+  }
+  .iren-mobile-tabbar a {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 58px;
+    color: #8e8e93;
+    text-decoration: none;
+  }
+  .iren-mobile-tabbar a.active { color: var(--iren-ink); }
+  .iren-tab-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 28px;
+    border-radius: 999px;
+    transition: background .18s ease, color .18s ease;
+  }
+  .iren-mobile-tabbar a.active .iren-tab-icon { background: var(--iren-ink); color: #fff; }
+  .iren-tab-icon b {
+    position: absolute;
+    top: -6px;
+    right: 1px;
+    display: grid;
+    place-items: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--iren-gold);
+    color: #111;
+    font-size: .58rem;
+  }
+  .iren-mobile-tabbar small { font-size: .62rem; line-height: 1.2; }
+  .iren-toast { right: 14px; bottom: calc(88px + env(safe-area-inset-bottom)); left: 14px; text-align: center; }
+
+  .iren-admin-sidebar { width: 190px; }
+  .iren-admin-content { width: calc(100% - 190px); margin-right: 190px; }
+  .iren-admin-main { padding: 20px 14px; }
+  .iren-admin-dashboard-grid, .iren-admin-two-columns { grid-template-columns: 1fr; }
+  .iren-admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .iren-admin-topbar { padding-inline: 18px; }
+}
+
+/* Small phones */
+@media (max-width: 520px) {
+  .iren-header-main { height: 64px; }
+  .iren-primary-nav { top: 72px; }
+  .iren-hero h1 { font-size: 2.25rem; }
+  .iren-hero p { font-size: .84rem; }
+  .iren-section-heading { align-items: center; }
+  .iren-section-heading > a { font-size: .7rem; }
+  .iren-product-grid { gap: 10px; }
+  .iren-product-info h3 { font-size: .78rem; }
+  .iren-product-price small { display: none; }
+  .iren-footer-grid { grid-template-columns: 1fr; }
+  .iren-footer-brand { grid-column: auto; }
+  .iren-shop-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .iren-cart-row { grid-template-columns: 58px minmax(0, 1fr); }
+  .iren-cart-row > a img { width: 58px; height: 58px; }
+  .iren-cart-row > .iren-quantity { grid-column: 2; grid-row: auto; width: max-content; }
+  .iren-cart-row > b { grid-column: 2; }
+  .iren-admin-shell { display: block; }
+  .iren-admin-sidebar { position: static; width: 100%; height: auto; }
+  .iren-admin-brand { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
+  .iren-admin-brand .iren-logo img { width: 35px; height: 35px; }
+  .iren-admin-brand > span { margin: 0; }
+  .iren-admin-sidebar nav { flex-direction: row; overflow-x: auto; padding: 8px; }
+  .iren-admin-sidebar nav a { padding: 8px 11px; white-space: nowrap; }
+  .iren-admin-sidebar nav a svg { width: 15px; }
+  .iren-admin-sidebar-bottom { display: none; }
+  .iren-admin-content { width: 100%; margin: 0; }
+  .iren-admin-topbar { height: 52px; padding-inline: 14px; }
+  .iren-admin-main { padding: 16px 10px; }
+  .iren-admin-page-heading { flex-direction: column; align-items: flex-start; }
+  .iren-admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .iren-admin-panel { padding: 16px 12px; }
+  .iren-admin-login-card { padding: 28px 22px; border-radius: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
